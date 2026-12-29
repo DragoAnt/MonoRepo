@@ -1,0 +1,26 @@
+<Project>
+  <Target Name="DA_MonoRepoDescribe" Returns="@(_DA_Described)">
+    <ItemGroup>
+      <_DA_Item Include="@(None);@(Content)" />
+      <_DA_Packed Include="@(_DA_Item)" Condition="'%(_DA_Item.PackagePath)'!='' AND '%(_DA_Item.Pack)'!='false'">
+        <In>$([System.String]::Copy('%(_DA_Item.PackagePath)').Replace('\','/').TrimStart('/').ToLowerInvariant())</In>
+      </_DA_Packed>
+      <_DA_Build Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('build'))" />
+      <_DA_Content Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('contentfiles'))" />
+      <_DA_Native Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('runtimes'))" />
+      <_DA_Analyzer Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('analyzers'))" />
+      <_DA_Described Include="$(MSBuildProjectFullPath)">
+        <Id>$(PackageId)</Id>
+        <Packable>$(IsPackable)</Packable>
+        <Tool>$(PackAsTool)</Tool>
+        <Type>$(PackageType.Replace(';',','))</Type>
+        <OwnOutput>$(IncludeBuildOutput)</OwnOutput>
+        <Analyzer>$(IsRoslynComponent)</Analyzer>
+        <BuildFiles>@(_DA_Build->Count())</BuildFiles>
+        <ContentFiles>@(_DA_Content->Count())</ContentFiles>
+        <NativeFiles>@(_DA_Native->Count())</NativeFiles>
+        <AnalyzerFiles>@(_DA_Analyzer->Count())</AnalyzerFiles>
+      </_DA_Described>
+    </ItemGroup>
+  </Target>
+</Project>

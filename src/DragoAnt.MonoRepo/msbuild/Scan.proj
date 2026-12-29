@@ -1,0 +1,13 @@
+<Project>
+  <!-- One MSBuild run describes every project of a checkout: ScanList has their paths, one per line, ScanOut gets a line each. -->
+  <Target Name="Scan">
+    <ReadLinesFromFile File="$(ScanList)">
+      <Output TaskParameter="Lines" ItemName="ScanLine" />
+    </ReadLinesFromFile>
+    <MSBuild Projects="@(ScanLine)" Targets="DA_MonoRepoDescribe" BuildInParallel="true" ContinueOnError="true" SkipNonexistentTargets="true"
+             Properties="DA_MonoRepoEnabled=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)Describe.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)Describe.targets">
+      <Output TaskParameter="TargetOutputs" ItemName="Described" />
+    </MSBuild>
+    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)')" Overwrite="true" />
+  </Target>
+</Project>

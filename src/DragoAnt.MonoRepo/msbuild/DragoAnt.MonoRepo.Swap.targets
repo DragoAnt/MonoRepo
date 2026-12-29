@@ -1,0 +1,90 @@
+<Project>
+
+  <ItemGroup>
+    <!-- A package with Keep says why it cannot be a project reference. -->
+    <_DA_MonoRepoPool Include="@(DA_MonoRepoPackage)" Exclude="@(DA_MonoRepoPackage->HasMetadata('Keep'));$(_DA_MonoRepoSelf)" />
+    <_DA_MonoRepoOther Include="@(DA_MonoRepoPackage)" Exclude="$(_DA_MonoRepoSelf)" />
+    <_DA_MonoRepoIsSource Include="@(DA_MonoRepoPackage)" Exclude="@(_DA_MonoRepoOther)" />
+
+    <!-- DA_MonoRepoAttach: a package that comes only through another package, referenced here so that its project wins. -->
+    <_DA_MonoRepoNotAttached Include="@(_DA_MonoRepoPool)" Exclude="@(DA_MonoRepoAttach->WithMetadataValue('To','$(MSBuildProjectName)'))" />
+    <_DA_MonoRepoAttach Include="@(_DA_MonoRepoPool->'%(Identity)')" Exclude="@(_DA_MonoRepoNotAttached);@(PackageReference)" />
+    <PackageReference Include="@(_DA_MonoRepoAttach)" />
+
+    <PackageReference Update="@(_DA_MonoRepoPool)" DA_MonoRepoProject="%(_DA_MonoRepoPool.Path)" DA_MonoRepoKind="%(_DA_MonoRepoPool.Kind)" DA_MonoRepoId="%(Identity)" />
+    <DA_MonoRepoSwapped Include="@(PackageReference->HasMetadata('DA_MonoRepoProject'))" />
+    <PackageReference Remove="@(DA_MonoRepoSwapped)" />
+
+    <!-- PrivateAssets, IncludeAssets, ExcludeAssets and Aliases of the package reference come along.
+         Allowed: a repository with an allow-list of references lets these pass. -->
+    <ProjectReference Include="@(DA_MonoRepoSwapped->'%(DA_MonoRepoProject)')" Version="" Allowed="True" />
+    <ProjectReference Update="@(ProjectReference->WithMetadataValue('DA_MonoRepoKind','Analyzer'))" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_DA_MonoRepoDocs>https://github.com/DragoAnt/MonoRepo/blob/main/docs/codes.md</_DA_MonoRepoDocs>
+    <!-- PackageAsProj, the predecessor in older kits, would take the switch for a restore that is missing. -->
+    <PackageAsProj_SkipChecks>True</PackageAsProj_SkipChecks>
+    <!-- The committed lock file stays as it is: this build's graph has projects where it lists packages. -->
+    <RestoreLockedMode>false</RestoreLockedMode>
+    <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)monorepo.packages.lock.json</NuGetLockFilePath>
+    <!-- Projects outside the solution would build in their default configuration, Debug under a Release solution. -->
+    <ShouldUnsetParentConfigurationAndPlatform Condition="'$(BuildingInsideVisualStudio)'!='true'">false</ShouldUnsetParentConfigurationAndPlatform>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);DAMR001;DAMR003</WarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);DAMR001;DAMR003</MSBuildWarningsNotAsErrors>
+  </PropertyGroup>
+
+  <Target Name="DA_MonoRepoReport" BeforeTargets="ResolveProjectReferences" Condition="'@(DA_MonoRepoSwapped)'!=''">
+    <ItemGroup>
+      <_DA_MonoRepoLine Include="@(DA_MonoRepoSwapped->'%(DA_MonoRepoProject)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DA_MonoRepoText>MonoRepo: $(MSBuildProjectName) ($(TargetFramework)) is built with source projects instead of packages:%0A    @(_DA_MonoRepoLine->'%(DA_MonoRepoId) -> %(FullPath)', '%0A    ')</_DA_MonoRepoText>
+    </PropertyGroup>
+    <!-- The terminal logger shows no messages, only warnings. -->
+    <Message Importance="high" Text="$(_DA_MonoRepoText)" Condition="'$(_MSBUILDTLENABLED)'!='1'" />
+    <Warning File="$(MSBuildProjectFullPath)" Code="DAMR001" Text="$(_DA_MonoRepoText)" Condition="'$(_MSBUILDTLENABLED)'=='1'" />
+  </Target>
+
+  <Target Name="DA_MonoRepoCheckRestore" AfterTargets="ResolvePackageAssets" Condition="'@(_DA_MonoRepoPool)'!=''">
+    <ItemGroup>
+      <_DA_MonoRepoRestored Include="@(ResolvedCompileFileDefinitions->'%(NuGetPackageId)');@(RuntimeCopyLocalItems->'%(NuGetPackageId)');@(ResolvedAnalyzers->'%(NuGetPackageId)')" />
+      <_DA_MonoRepoNotRestored Include="@(_DA_MonoRepoPool)" Exclude="@(_DA_MonoRepoRestored)" />
+      <_DA_MonoRepoStillPackage Include="@(_DA_MonoRepoPool)" Exclude="@(_DA_MonoRepoNotRestored)" />
+      <_DA_MonoRepoTransitive Include="@(_DA_MonoRepoStillPackage)" Exclude="@(DA_MonoRepoSwapped)" />
+      <_DA_MonoRepoStale Include="@(_DA_MonoRepoStillPackage)" Exclude="@(_DA_MonoRepoTransitive)" />
+    </ItemGroup>
+    <Error File="$(MSBuildProjectFullPath)" Code="DAMR002" Condition="'@(_DA_MonoRepoStale)'!=''" Text="$(MSBuildProjectName) was restored with the package @(_DA_MonoRepoStale, ', '), before it became a source project. Fix: Build without --no-restore, or restore the way you build: da-monorepo dotnet restore, or dotnet restore -p:DA_MonoRepoEnabled=true. Or: The switch is on for this project but not for a source project that brings the package: da-monorepo enable --at a folder above both. This error cannot be silenced. Docs: $(_DA_MonoRepoDocs)#damr002" />
+    <Warning File="$(MSBuildProjectFullPath)" Code="DAMR003" Condition="'@(_DA_MonoRepoTransitive)'!=''" Text="$(MSBuildProjectName) still uses the package %(_DA_MonoRepoTransitive.Identity): another package or project brings it. Fix: A project of another checkout brings it: switch that one on too, with da-monorepo dotnet or da-monorepo enable --at a folder above both. A package brings it: da-monorepo attach %(_DA_MonoRepoTransitive.Identity) --to $(MSBuildProjectName). Or: Keep the package here: da-monorepo skip %(_DA_MonoRepoTransitive.Identity). Silence: &lt;NoWarn&gt;%24(NoWarn);DAMR003&lt;/NoWarn&gt;. Docs: $(_DA_MonoRepoDocs)#damr003" />
+  </Target>
+
+  <!-- .NET loads an assembly only when its version is not lower than the one a package was compiled against, and a
+       checkout often builds as 1.0.0. DA_MonoRepoAssemblyVersion=keep leaves the version alone. -->
+  <Target Name="DA_MonoRepoAssemblyVersion" BeforeTargets="GetAssemblyVersion"
+          Condition="'@(_DA_MonoRepoIsSource)'!='' AND '$(AssemblyVersion)'=='' AND '$(DA_MonoRepoAssemblyVersion)'!='keep'">
+    <PropertyGroup>
+      <AssemblyVersion>9999.0.0.0</AssemblyVersion>
+    </PropertyGroup>
+  </Target>
+
+  <!-- A project reference copies its assembly whatever ExcludeAssets says; a package does not. -->
+  <Target Name="DA_MonoRepoExcludeRuntime" BeforeTargets="AssignProjectConfiguration" Condition="'@(DA_MonoRepoSwapped)'!=''">
+    <ItemGroup>
+      <ProjectReference Condition="'%(ProjectReference.DA_MonoRepoId)'!='' AND ('%(ProjectReference.ExcludeAssets)'=='all' OR $([System.String]::Copy('%(ProjectReference.ExcludeAssets)').ToLowerInvariant().Contains('runtime')))">
+        <Private>false</Private>
+      </ProjectReference>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="DA_MonoRepoNoPackOnBuild" BeforeTargets="BeforeBuild" Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!=''">
+    <PropertyGroup>
+      <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="DA_MonoRepoRefusePack" BeforeTargets="GenerateNuspec;_GetFrameworksWithSuppressedDependencies;_GetBuildOutputFilesWithTfm"
+          Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!=''">
+    <Error File="$(MSBuildProjectFullPath)" Code="DAMR004" Text="$(MSBuildProjectName) is not packed with the switch on: the package would depend on versions that exist only on this machine. Fix: Pack without it: dotnet pack -p:DA_MonoRepoEnabled=false. This error cannot be silenced. Docs: $(_DA_MonoRepoDocs)#damr004" />
+  </Target>
+
+</Project>

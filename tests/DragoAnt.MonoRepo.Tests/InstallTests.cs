@@ -1,0 +1,33 @@
+namespace DragoAnt.MonoRepo.Tests;
+
+/// <summary>da-monorepo install, and the switch in plain dotnet commands.</summary>
+public sealed class InstallTests(Feed feed)
+{
+    const string On = "-p:DA_MonoRepoEnabled=true";
+
+    [Fact]
+    public void Installed_it_waits_for_the_switch_from_the_command_line_or_the_repository()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Tool("app", "add", "../core", "../lib", "--at", "..");
+        w.Dotnet("app", "build", "App", On);
+        Assert.Equal("lib-package+core-package", w.RunApp());
+
+        w.Tool("app", "install");
+        w.Dotnet("app", "build", "App");
+        Assert.Equal("lib-package+core-package", w.RunApp());
+        w.Dotnet("app", "build", "App", On);
+        Assert.Equal("lib-source+core-source", w.RunApp());
+
+        w.Write("Directory.Build.props", "<Project><PropertyGroup><DA_MonoRepoEnabled>true</DA_MonoRepoEnabled></PropertyGroup></Project>");
+        Assert.Contains("MonoRepo:", w.Dotnet("app", "build", "App", "--no-incremental"));
+        Assert.DoesNotContain("MonoRepo:", w.Dotnet("app", "build", "App", "-p:DA_MonoRepoEnabled=false"));
+        Assert.DoesNotContain("MSB4011", w.Tool("app", "dotnet", "build", "App"));
+
+        w.Tool("app", "uninstall");
+        w.Dotnet("app", "build", "App");
+        Assert.Equal("lib-package+core-package", w.RunApp());
+        Assert.Empty(Directory.GetFiles(w.At("user"), "*", SearchOption.AllDirectories));
+    }
+}

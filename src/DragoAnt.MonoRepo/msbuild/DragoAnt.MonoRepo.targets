@@ -1,0 +1,32 @@
+<Project>
+
+  <!-- Swaps PackageReference for ProjectReference, for the packages listed in Directory.MonoRepo.props files.
+       Imported by AfterMicrosoftNETSdkTargets, after Directory.Build.targets, so it sees every reference of the project. -->
+
+  <PropertyGroup>
+    <_DA_MonoRepoAsked>$(DA_MonoRepoEnabled)</_DA_MonoRepoAsked>
+    <DA_MonoRepoGlobalFile Condition="'$(DA_MonoRepoGlobalFile)'==''">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.dragoant/Directory.MonoRepo.props</DA_MonoRepoGlobalFile>
+    <_DA_MonoRepoNearest>$([MSBuild]::GetPathOfFileAbove('Directory.MonoRepo.props', '$(MSBuildProjectDirectory)'))</_DA_MonoRepoNearest>
+  </PropertyGroup>
+
+  <!-- DA_MonoRepoFile is the file of the folder a build starts in. A project below it finds it, or a nearer one, by itself;
+       a project of another checkout gets it from here. -->
+  <PropertyGroup Condition="'$(DA_MonoRepoFile)'!=''">
+    <_DA_MonoRepoFolder>$([System.IO.Path]::GetDirectoryName($(DA_MonoRepoFile)))$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoFolder>
+    <_DA_MonoRepoProjectFolder>$(MSBuildProjectDirectory)$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoProjectFolder>
+    <_DA_MonoRepoNearest Condition="!$(_DA_MonoRepoProjectFolder.StartsWith($(_DA_MonoRepoFolder), StringComparison.OrdinalIgnoreCase))">$(DA_MonoRepoFile)</_DA_MonoRepoNearest>
+  </PropertyGroup>
+
+  <Import Project="$(DA_MonoRepoGlobalFile)" Condition="'$(_DA_MonoRepoAsked)'!='false' AND Exists('$(DA_MonoRepoGlobalFile)')" />
+  <Import Project="$(_DA_MonoRepoNearest)" Condition="'$(_DA_MonoRepoAsked)'!='false' AND '$(_DA_MonoRepoNearest)'!='' AND Exists('$(_DA_MonoRepoNearest)')" />
+
+  <!-- What the build, the environment or Directory.Build.props asks for wins over the Directory.MonoRepo.props files. -->
+  <PropertyGroup>
+    <DA_MonoRepoEnabled Condition="'$(_DA_MonoRepoAsked)'!=''">$(_DA_MonoRepoAsked)</DA_MonoRepoEnabled>
+    <_DA_MonoRepoSelf>$(PackageId)</_DA_MonoRepoSelf>
+    <_DA_MonoRepoSelf Condition="'$(_DA_MonoRepoSelf)'==''">$(AssemblyName)</_DA_MonoRepoSelf>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Swap.targets" Condition="'$(DA_MonoRepoEnabled)'=='true'" />
+
+</Project>

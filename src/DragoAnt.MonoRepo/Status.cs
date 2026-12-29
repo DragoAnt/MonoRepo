@@ -1,0 +1,81 @@
+using System.Text.Json;
+
+namespace DragoAnt.MonoRepo;
+
+internal sealed class Status(string current, TextWriter output)
+{
+    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public int Show(string? target, bool json)
+    {
+        var path = Path.GetFullPath(target ?? ".", current);
+        if (!Path.Exists(path)) throw new ToolException($"{path} does not exist");
+        var project = File.Exists(path) ? path : null;
+        var directory = project != null ? Path.GetDirectoryName(path)! : path;
+
+        var files = Files(directory);
+        var pool = MsBuild.PoolAt(directory);
+        var problems = Problems(files).ToList();
+        var swapped = project != null ? MsBuild.SwappedIn(project, current) : null;
+        var hook = Hook.State;
+        if (hook == "outdated") problems.Add("the installed switch is of another version: run da-monorepo install");
+        if (pool.Enabled && hook == "not installed") problems.Add("a file switches it on, but a plain dotnet build does not see it: run da-monorepo install");
+
+        if (json)
+        {
+            output.WriteLine(JsonSerializer.Serialize(new
+            {
+                Folder = directory,
+                EnabledByFile = pool.Enabled,
+                Install = hook,
+                Files = files.Select(f => f.Path),
+                Packages = pool.Packages.Select(p => new { p.Id, p.Project, p.Source, Analyzer = p.Kind == "Analyzer", Keep = p.Keep.Length > 0 ? p.Keep : null, p.File }),
+                Project = project,
+                Swapped = swapped?.Select(p => new { p.Id, p.Project }),
+                Problems = problems,
+            }, Json));
+            return problems.Count > 0 ? 1 : 0;
+        }
+
+        output.WriteLine($"Folder   {directory}");
+        output.WriteLine($"Switch   {(pool.Enabled ? "on, by a file" : "not set by a file; da-monorepo dotnet or -p:DA_MonoRepoEnabled=true turns it on")}");
+        output.WriteLine($"Install  {hook}{(hook == "not installed" ? " (only plain dotnet commands and an IDE need it)" : "")}");
+        Section("Files, the last one wins", files.Select(f => (f.Path, f.Clear ? "ignores the packages of the ones before it" : "")), "none; da-monorepo add <checkout> writes one");
+        if (pool.Packages.Count == 0) Section("Packages", [], "none");
+        foreach (var source in pool.Packages.GroupBy(p => p.Source))
+            Section(source.Key.Length > 0 ? $"Packages of {source.Key}" : "Packages", source.Select(p => (p.Id, p.Keep.Length > 0 ? $"stays a package: {p.Keep}" : p.Project)), "");
+        if (swapped != null) Section($"{Path.GetFileName(project)} uses from source", swapped.Select(p => (p.Id, p.Project)), "nothing");
+        if (problems.Count > 0) Section("Problems", problems.Select(p => (p, "")), "");
+        return problems.Count > 0 ? 1 : 0;
+    }
+
+    void Section(string title, IEnumerable<(string Name, string Text)> rows, string empty)
+    {
+        output.WriteLine();
+        output.WriteLine(title);
+        var all = rows.ToList();
+        var width = all.Where(r => r.Text.Length > 0).Select(r => r.Name.Length).DefaultIfEmpty().Max();
+        foreach (var (name, text) in all) output.WriteLine(text.Length > 0 ? $"  {name.PadRight(width)}  {text}" : $"  {name}");
+        if (all.Count == 0) output.WriteLine($"  {empty}");
+    }
+
+    /// <summary>In the order they count: the global one, then from the top down.</summary>
+    static List<LevelFile> Files(string directory)
+    {
+        var files = new List<LevelFile>();
+        for (var at = LevelFile.Nearest(directory); at != null; at = files[0].ReadsAbove && Path.GetDirectoryName(files[0].Directory) is { } parent ? LevelFile.Nearest(parent) : null)
+            files.Insert(0, LevelFile.Open(at));
+        if (File.Exists(LevelFile.GlobalPath)) files.Insert(0, LevelFile.Open(LevelFile.GlobalPath));
+        return files;
+    }
+
+    static IEnumerable<string> Problems(List<LevelFile> files)
+    {
+        foreach (var file in files)
+        {
+            foreach (var source in file.Sources.Where(s => !Path.Exists(s))) yield return $"{file.Path} lists {source}, which does not exist";
+            var gone = file.Packages.Where(p => !File.Exists(p.Project)).Select(p => p.Id).ToList();
+            if (gone.Count > 0) yield return $"{file.Path} names projects that do not exist ({string.Join(", ", gone)}), so the packages are used: run da-monorepo sync";
+        }
+    }
+}
