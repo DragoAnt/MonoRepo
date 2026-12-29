@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `da-monorepo status <project>`: it shows the files that count, the packages they list, what this project uses, and the problems.
+Start with `da-monorepo status <project>`: it shows the files that count, the packages they list, what this project uses, and the problems. For the reason behind a single build, add `-v:detailed` (`da-monorepo dotnet build -v:detailed`) or write a binary log (`-bl`), and look for `MonoRepo:`: it names the files that were read, what is listed but not referenced, and what stays a package.
 
 | You see | Why | Do |
 | --- | --- | --- |

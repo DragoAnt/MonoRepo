@@ -15,6 +15,18 @@ public sealed class BuildOutputTests(Feed feed)
     }
 
     [Fact]
+    public void A_detailed_log_says_why()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Tool("app", "add", "../lib", "../tools", "--at=.");
+        var log = w.Tool("app", "dotnet", "build", "App", "-v:detailed");
+        Assert.Contains($"Nearest file: {w.At("app/Directory.MonoRepo.props")}", log);
+        Assert.Contains("listed, but App does not reference it: Acme.Generator", log);
+        Assert.Contains("stays a package: Acme.Build (it brings build files", log);
+    }
+
+    [Fact]
     public void Without_a_file_it_says_so()
     {
         using var w = new Workspace(feed);

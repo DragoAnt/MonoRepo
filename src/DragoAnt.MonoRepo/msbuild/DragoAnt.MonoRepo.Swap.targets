@@ -46,6 +46,17 @@
     <Warning File="$(MSBuildProjectFullPath)" Code="DAMR001" Text="$(_DA_MonoRepoText)" Condition="'$(_MSBUILDTLENABLED)'=='1'" />
   </Target>
 
+  <!-- For -v:detailed and a binary log: why a listed package is, or is not, a project here. -->
+  <Target Name="DA_MonoRepoDetails" BeforeTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <_DA_MonoRepoUnused Include="@(_DA_MonoRepoPool)" Exclude="@(DA_MonoRepoSwapped)" />
+    </ItemGroup>
+    <Message Importance="low" Text="MonoRepo: the switch is on for $(MSBuildProjectName) ($(TargetFramework)). Global file: $(DA_MonoRepoGlobalFile). Nearest file: $(_DA_MonoRepoNearest)." />
+    <Message Importance="low" Condition="'@(DA_MonoRepoPackage)'==''" Text="MonoRepo: no file lists a package." />
+    <Message Importance="low" Condition="'@(_DA_MonoRepoUnused)'!=''" Text="MonoRepo: listed, but $(MSBuildProjectName) does not reference it: @(_DA_MonoRepoUnused, ', ')" />
+    <Message Importance="low" Condition="'@(DA_MonoRepoPackage->HasMetadata('Keep'))'!=''" Text="MonoRepo: stays a package: @(DA_MonoRepoPackage->HasMetadata('Keep')->'%(Identity) (%(Keep))', ', ')" />
+  </Target>
+
   <Target Name="DA_MonoRepoCheckRestore" AfterTargets="ResolvePackageAssets" Condition="'@(_DA_MonoRepoPool)'!=''">
     <ItemGroup>
       <_DA_MonoRepoRestored Include="@(ResolvedCompileFileDefinitions->'%(NuGetPackageId)');@(RuntimeCopyLocalItems->'%(NuGetPackageId)');@(ResolvedAnalyzers->'%(NuGetPackageId)')" />

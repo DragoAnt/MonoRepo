@@ -120,6 +120,8 @@ Docs: https://dragoant.github.io/MonoRepo/
         if (takes == null) return Wrong($"unknown command '{args[0]}'");
         var options = new Dictionary<string, string>();
         var names = new List<string>();
+        // --at=<dir> is --at <dir>.
+        args = [.. args.SelectMany(a => a.StartsWith("--", StringComparison.Ordinal) && a.IndexOf('=') is > 0 and var at ? new[] { a[..at], a[(at + 1)..] } : [a])];
         for (var i = 1; i < args.Length; i++)
         {
             if (!args[i].StartsWith('-')) names.Add(args[i]);
