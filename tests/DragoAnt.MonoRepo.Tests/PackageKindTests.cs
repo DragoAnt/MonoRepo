@@ -4,13 +4,13 @@ namespace DragoAnt.MonoRepo.Tests;
 public sealed class PackageKindTests(Feed feed)
 {
     [Fact]
-    public void Analyzers_and_native_files_beside_an_assembly_keep_the_package()
+    public void What_only_NuGet_can_choose_keeps_the_package()
     {
         using var w = new Workspace(feed);
-        foreach (var (name, folder) in new[] { ("Acme.Mix", "analyzers/dotnet/cs"), ("Acme.Native", "Runtimes/win-x64/native") })
-            w.Write($"mix/{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework></PropertyGroup><ItemGroup><None Include=\"x.bin\" Pack=\"true\" PackagePath=\"{folder}\" /></ItemGroup></Project>");
-        var added = w.Tool(".", "add", "mix", "--at", ".");
-        Assert.Contains("Acme.Mix stays a package: it brings an analyzer", added);
+        foreach (var (name, folder) in new[] { ("Acme.PerFramework", "build/net8.0"), ("Acme.Native", "Runtimes/win-x64/native") })
+            w.Write($"other/{name}/{name}.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework></PropertyGroup><ItemGroup><None Include=\"x.bin\" Pack=\"true\" PackagePath=\"{folder}\" /></ItemGroup></Project>");
+        var added = w.Tool(".", "add", "other", "--at", ".");
+        Assert.Contains("Acme.PerFramework stays a package: it brings build files per target framework", added);
         Assert.Contains("Acme.Native stays a package: it brings native files", added);
     }
 
@@ -26,23 +26,26 @@ public sealed class PackageKindTests(Feed feed)
     }
 
     [Fact]
-    public void A_source_generator_runs_from_source_and_a_package_with_build_files_stays()
+    public void Build_files_a_generator_and_its_helper_come_from_source_and_go_again()
     {
         using var w = new Workspace(feed);
-        w.WriteApp("System.Console.WriteLine(Acme.Generated.Name);", "Acme.Generator;Acme.Build");
-        var added = w.Tool("app", "add", "../tools", "--at", ".");
-        Assert.Contains("Acme.Generator (analyzer)", added);
-        Assert.Contains("stays a package: it brings build files", added);
+        w.WriteApp("System.Console.WriteLine($\"{Acme.Generated.Name} {Acme.Extra.Name} {Acme.Mix.Name} {Acme.Mixed.Name}\");", "Acme.Generator;Acme.Build;Acme.Mix");
+        Assert.DoesNotContain("stays a package", w.Tool("app", "add", "../tools", "../mix", "--at", "."));
+        const string package = "generator-package extra-package lib-package mix-package", source = "generator-source extra-source lib-source mix-source";
         w.Dotnet("app", "build", "App");
-        Assert.Equal("generator-package", w.RunApp());
-        var output = w.Tool("app", "dotnet", "build", "App");
-        Assert.DoesNotContain("DAMR", output);
-        Assert.DoesNotContain("Acme.Build ->", output);
-        Assert.Equal("generator-source", w.RunApp());
+        Assert.Equal(package, w.RunApp());
 
-        w.Tool("app", "use", "Acme.Build", "--at", ".");
-        Assert.Contains("Acme.Build ->", w.Tool("app", "dotnet", "build", "App"));
-        w.Tool("app", "unuse", "Acme.Build", "--at", ".");
-        Assert.DoesNotContain("Acme.Build ->", w.Tool("app", "dotnet", "build", "App"));
+        Assert.DoesNotContain("warning", w.Tool("app", "dotnet", "build", "App"));
+        Assert.Equal(source, w.RunApp());
+        Assert.Contains("source", w.Tool("app", "dotnet", "msbuild", "App", "-getProperty:AcmeOrigin"));
+
+        // The helper of a rebuilt generator is found, and a changed build file counts in the same build.
+        w.Write("mix/Helper/Helper.cs", w.Read("mix/Helper/Helper.cs").Replace("mix-source", "mix-changed"));
+        w.Write("tools/Acme.Build/src/Extra.cs", w.Read("tools/Acme.Build/src/Extra.cs").Replace("extra-source", "extra-changed"));
+        Assert.DoesNotContain("warning", w.Tool("app", "dotnet", "build", "App"));
+        Assert.Equal(source.Replace("extra-source", "extra-changed").Replace("mix-source", "mix-changed"), w.RunApp());
+
+        w.Dotnet("app", "build", "App");
+        Assert.Equal(package, w.RunApp());
     }
 }

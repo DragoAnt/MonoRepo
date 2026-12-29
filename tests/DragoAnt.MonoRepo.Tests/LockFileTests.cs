@@ -3,12 +3,14 @@ namespace DragoAnt.MonoRepo.Tests;
 /// <summary>Lock files and central package management.</summary>
 public sealed class LockFileTests(Feed feed)
 {
-    [Fact]
-    public void A_locked_lock_file_and_central_versions_stay_as_they_are()
+    [Theory]
+    [InlineData("TargetFramework")]
+    [InlineData("TargetFrameworks")]
+    public void A_locked_lock_file_and_central_versions_stay_as_they_are(string property)
     {
         using var w = new Workspace(feed);
         w.WriteApp();
-        w.Write("app/App/App.csproj", w.Read("app/App/App.csproj").Replace($" Version=\"{Feed.Version}\"", ""));
+        w.Write("app/App/App.csproj", w.Read("app/App/App.csproj").Replace("TargetFramework>", property + ">").Replace($" Version=\"{Feed.Version}\"", ""));
         w.Write("app/Directory.Packages.props", $"""
             <Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally><CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled></PropertyGroup>
             <ItemGroup><PackageVersion Include="Acme.Lib" Version="{Feed.Version}" /><PackageVersion Include="Acme.Core" Version="{Feed.Version}" /></ItemGroup></Project>

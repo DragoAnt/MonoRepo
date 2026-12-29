@@ -8,11 +8,14 @@ public sealed class NearerFileTests(Feed feed)
     {
         using var w = new Workspace(feed);
         w.WriteApp(folder: "work/app");
+        w.Write("core/Acme.Only/Acme.Only.csproj", w.Read("core/Acme.Core/Acme.Core.csproj"));
         w.Tool(".", "add", "core", "lib", "--global");
 
         w.Write("work/core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj"));
         w.Write("work/core/Acme.Core/Core.cs", w.Read("core/Acme.Core/Core.cs").Replace("core-source", "core-worktree"));
         w.Tool("work", "add", "core", "--at", ".");
+        // One repository is one source: what only the other checkout makes goes with it.
+        Assert.DoesNotContain("Acme.Only", w.Tool("work", "status"));
         w.Tool("work", "dotnet", "build", "app/App");
         Assert.Equal("lib-source+core-worktree", w.RunApp("work/app"));
 

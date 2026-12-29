@@ -50,6 +50,7 @@ internal static class MsBuild
             ("DA_MonoRepoEnabled", "true"),
             ("DA_MonoRepoFile", LevelFile.Nearest(start)),
             ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath),
+            ("CustomAfterMicrosoftCommonCrossTargetingTargets", System.Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonCrossTargetingTargets") is { Length: > 0 } own ? own : Engine),
             ("AfterMicrosoftNETSdkTargets", string.IsNullOrEmpty(others) || others.Contains("DragoAnt.MonoRepo.targets") ? Engine : $"{others};{Engine}"),
         ];
     }
@@ -58,24 +59,24 @@ internal static class MsBuild
     public static Pool PoolAt(string directory)
     {
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
-        var (exit, output, _) = Capture(directory,
+        var (exit, output, error) = Capture(directory,
             ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
             ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath));
-        using var json = Parse(exit, output);
+        using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),
             Items(json, "DA_MonoRepoPackage").Select(i => new PoolPackage(
                 Text(i, "Identity"), Path.GetFullPath(Text(i, "Path")), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
     }
 
-    /// <summary>The packages a project takes from source in any of its target frameworks, when da-monorepo dotnet builds it from a folder.</summary>
-    public static IReadOnlyList<PoolPackage> SwappedIn(string project, string start)
+    /// <summary>The packages a project takes from source in any of its target frameworks: with da-monorepo dotnet started in a folder, or, without one, with plain dotnet.</summary>
+    public static IReadOnlyList<PoolPackage> SwappedIn(string project, string? start)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(project))!;
-        var environment = Environment(start);
-        var (exit, output, _) = Capture(directory, ["msbuild", project, "-nologo", "-getProperty:TargetFrameworks", "-getProperty:TargetFramework"], environment);
+        var environment = start == null ? [] : Environment(start);
+        var (exit, output, error) = Capture(directory, ["msbuild", project, "-nologo", "-getProperty:TargetFrameworks", "-getProperty:TargetFramework"], environment);
         var frameworks = new List<string> { "" };
-        using (var json = Parse(exit, output))
+        using (var json = Parse(exit, output, error))
         {
             var properties = json.RootElement.GetProperty("Properties");
             if (properties.GetProperty("TargetFramework").GetString() is "" or null)
@@ -85,8 +86,8 @@ internal static class MsBuild
         foreach (var framework in frameworks)
         {
             string[] of = framework.Length == 0 ? [] : [$"-p:TargetFramework={framework}"];
-            (exit, output, _) = Capture(directory, ["msbuild", project, "-nologo", "-getItem:DA_MonoRepoSwapped", .. of], environment);
-            using var swapped = Parse(exit, output);
+            (exit, output, error) = Capture(directory, ["msbuild", project, "-nologo", "-getItem:DA_MonoRepoSwapped", .. of], environment);
+            using var swapped = Parse(exit, output, error);
             found.AddRange(Items(swapped, "DA_MonoRepoSwapped").Select(i => new PoolPackage(
                 Text(i, "Identity"), Path.GetFullPath(Text(i, "DA_MonoRepoProject")), "", Text(i, "DA_MonoRepoKind"), "", "")));
         }
@@ -96,16 +97,18 @@ internal static class MsBuild
     /// <summary>Whether the .NET SDK of a folder loads the installed switch, and that SDK's version.</summary>
     public static (bool Loaded, string Sdk) Check(string directory)
     {
-        var (exit, output, _) = Capture(directory, ["msbuild", Path.Combine(Folder, "Check.proj"), "-nologo", "-getProperty:DA_MonoRepoLoaded", "-getProperty:NETCoreSdkVersion"],
+        var (exit, output, error) = Capture(directory, ["msbuild", Path.Combine(Folder, "Check.proj"), "-nologo", "-getProperty:DA_MonoRepoLoaded", "-getProperty:NETCoreSdkVersion"],
             ("AfterMicrosoftNETSdkTargets", null), ("DA_MonoRepoEnabled", "false"));
-        using var json = Parse(exit, output);
+        using var json = Parse(exit, output, error);
         var properties = json.RootElement.GetProperty("Properties");
         return (properties.GetProperty("DA_MonoRepoLoaded").GetString() == "true", properties.GetProperty("NETCoreSdkVersion").GetString() ?? "");
     }
 
-    static JsonDocument Parse(int exit, string output)
+    public static string SdkVersion(string directory) => Capture(directory, ["--version"]) is { Exit: 0 } said ? said.Output.Trim() : "none that global.json accepts";
+
+    static JsonDocument Parse(int exit, string output, string error)
     {
-        if (exit != 0) throw new ToolException($"MSBuild failed:\n{output.Trim()}");
+        if (exit != 0) throw new ToolException($"MSBuild failed:\n{(output + error).Trim()}");
         // Warnings of the evaluation can stand before and after the JSON.
         int first = output.IndexOf('{'), last = output.LastIndexOf('}');
         try { return JsonDocument.Parse(output[first..(last + 1)]); }

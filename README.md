@@ -56,7 +56,6 @@ In an interactive terminal the same lines come as the warning `DAMR001`; that is
 | one command, nothing installed in MSBuild (agents, scripts) | `da-monorepo dotnet build`, `da-monorepo dotnet test`, or any other `dotnet` command |
 | your own `dotnet` commands and your IDE | `da-monorepo install` once per machine and after each update of the tool, then `dotnet build -p:DA_MonoRepoEnabled=true` |
 | it always on in a folder | `da-monorepo install`, then `da-monorepo enable --at <folder>` |
-| it on for the projects of one repository only | `da-monorepo install`, then `<DA_MonoRepoEnabled>true</DA_MonoRepoEnabled>` in its `Directory.Build.props`. Projects of other checkouts do not read that file, so a chain needs the row above |
 
 The command line wins over `Directory.Build.props`, and that wins over a folder's file. Without the switch, an installed `da-monorepo` does nothing.
 
@@ -78,10 +77,11 @@ The file is local: a new one in a git checkout goes into `.git/info/exclude`, ne
 ## Key features
 
 - **Chains work.** A source project's own package references are switched too, as deep as the chain goes.
+- **Generators and analyzers too.** A source generator, an analyzer with its code fixer, their helper assemblies and their `build` files come from source, so you change one and see the result in the consumer.
 - **No list to maintain.** `add` asks MSBuild which packages a checkout makes; `da-monorepo sync` asks again.
 - **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch.
 - **Old projects keep working.** Where the source has no target framework for a project, that project keeps the package.
-- **It says what it cannot do.** A package that brings more than its assembly, such as build files, stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
+- **It says what it cannot do.** A package with native or content files stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
 - **One command to see it all.** `da-monorepo status` shows what is listed and what is wrong, `--json` adds the file behind each package, and exit codes are fixed.
 
 ## An IDE

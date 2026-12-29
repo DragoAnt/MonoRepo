@@ -28,6 +28,8 @@
     <_DA_MonoRepoSelf Condition="'$(_DA_MonoRepoSelf)'==''">$(AssemblyName)</_DA_MonoRepoSelf>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Swap.targets" Condition="'$(DA_MonoRepoEnabled)'=='true'" />
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Restore.targets" Condition="'$(DA_MonoRepoEnabled)'=='true'" />
+  <!-- With several target frameworks the references belong to the build of each one. -->
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Swap.targets" Condition="'$(DA_MonoRepoEnabled)'=='true' AND '$(IsCrossTargetingBuild)'!='true'" />
 
 </Project>

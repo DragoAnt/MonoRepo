@@ -30,7 +30,7 @@ public sealed class Feed : IDisposable
         Write(Root, "Directory.Build.rsp", "-m:1");
         Directory.CreateDirectory(Path.Combine(Root, "feed"));
         WriteCheckouts(Root, "package");
-        foreach (var (checkout, name) in new[] { ("core", "Acme.Core"), ("lib", "Acme.Lib"), ("tools", "Acme.Generator"), ("tools", "Acme.Build") })
+        foreach (var (checkout, name) in new[] { ("core", "Acme.Core"), ("lib", "Acme.Lib"), ("tools", "Acme.Generator"), ("tools", "Acme.Build"), ("mix", "Acme.Mix") })
         {
             var (exit, output) = Workspace.Start(Root, "dotnet", ["pack", Path.Combine(checkout, name), "-o", "feed", $"-p:Version={Version}", "--nologo"], []);
             Assert.True(exit == 0, output);
@@ -60,9 +60,29 @@ public sealed class Feed : IDisposable
             """);
         Write(root, "tools/Acme.Build/Acme.Build.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{Framework}</PropertyGroup>
-            <ItemGroup><None Include="Acme.Build.props" Pack="true" PackagePath="build" /></ItemGroup></Project>
+            <ItemGroup><None Include="Acme.Build.props" Pack="true" PackagePath="build;buildTransitive" /><Compile Remove="src/**" /><None Include="src/Extra.cs" Pack="true" PackagePath="code/Extra.cs" /></ItemGroup></Project>
             """);
-        Write(root, "tools/Acme.Build/Acme.Build.props", "<Project />");
+        Write(root, "tools/Acme.Build/Acme.Build.props", $"""<Project><PropertyGroup><AcmeOrigin>{origin}</AcmeOrigin></PropertyGroup><ItemGroup><Compile Include="$(MSBuildThisFileDirectory)../code/Extra.cs" /></ItemGroup></Project>""");
+        Write(root, "tools/Acme.Build/src/Extra.cs", $$"""namespace Acme; static class Extra { public static string Name => "extra-{{origin}}"; }""");
+        // A library with a generator that needs a helper: the three assemblies of one package.
+        Write(root, "mix/Helper/Helper.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup>{Framework}<IsPackable>false</IsPackable></PropertyGroup></Project>");
+        Write(root, "mix/Helper/Helper.cs", $$"""public static class Helper { public static string Name => "mix-{{origin}}"; }""");
+        Write(root, "mix/Gen/Gen.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{Framework}<IsPackable>false</IsPackable></PropertyGroup>
+            <ItemGroup><ProjectReference Include="../Helper/Helper.csproj" /><Reference Include="$(RoslynTargetsPath)/bincore/Microsoft.CodeAnalysis.dll;$(RoslynTargetsPath)/bincore/Microsoft.CodeAnalysis.CSharp.dll" Private="false" /></ItemGroup></Project>
+            """);
+        Write(root, "mix/Gen/Gen.cs", """
+            using Microsoft.CodeAnalysis;
+            [Generator] public class Gen : IIncrementalGenerator
+            { public void Initialize(IncrementalGeneratorInitializationContext c) => c.RegisterPostInitializationOutput(o =>
+                o.AddSource("m.cs", "namespace Acme; static class Mixed { public static string Name => \"" + Helper.Name + "\"; }")); }
+            """);
+        Write(root, "mix/Acme.Mix/Acme.Mix.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{Framework}</PropertyGroup>
+            <ItemGroup><ProjectReference Include="../Gen/Gen.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+            <None Include="$(MSBuildProjectDirectory)/../Gen/bin/$(Configuration)/net$(NETCoreAppMaximumVersion)/Gen.dll;$(MSBuildProjectDirectory)/../Gen/bin/$(Configuration)/net$(NETCoreAppMaximumVersion)/Helper.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" /></ItemGroup></Project>
+            """);
+        Write(root, "mix/Acme.Mix/Mix.cs", $$"""namespace Acme; public static class Mix { public static string Name => "lib-{{origin}}"; }""");
     }
 
     public static void Write(string root, string file, string text)

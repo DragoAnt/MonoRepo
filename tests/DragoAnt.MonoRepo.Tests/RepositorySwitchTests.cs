@@ -12,6 +12,8 @@ public sealed class RepositorySwitchTests(Feed feed)
         w.Tool("app", "install");
         w.Write("app/Directory.Build.props", "<Project><PropertyGroup><DA_MonoRepoEnabled>true</DA_MonoRepoEnabled></PropertyGroup></Project>");
         Assert.Contains("da-monorepo enable --at", w.Dotnet("app", "build", "App"));
+        var plain = w.Tool("app", "status", "../lib/Acme.Lib/Acme.Lib.csproj").Split("built with plain dotnet")[1];
+        Assert.Contains("nothing", plain);
         w.Tool("app", "enable", "--at", "..");
         Assert.DoesNotContain("DAMR", w.Dotnet("app", "build", "App"));
         Assert.Equal("lib-source+core-source", w.RunApp());

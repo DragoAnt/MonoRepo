@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.MonoRepo;
 
 /// <summary>A project of a checkout that makes a package. Keep: why the package cannot be replaced by the project.</summary>
-internal sealed record SourceProject(string PackageId, string Path, string Source, bool IsAnalyzer, string? Keep, string Frameworks = "");
+internal sealed record SourceProject(string PackageId, string Path, string Source, bool IsAnalyzer, string? Keep, string Frameworks = "", bool HasBuildFiles = false, bool HasAnalyzers = false);
 
 /// <summary>Finds the packages a checkout makes, by asking MSBuild about each of its projects.</summary>
 internal static class SourceScan
@@ -20,13 +20,8 @@ internal static class SourceScan
         var scratch = Directory.CreateTempSubdirectory("da-monorepo-");
         try
         {
-            var list = Path.Combine(scratch.FullName, "projects");
-            var result = Path.Combine(scratch.FullName, "described");
-            File.WriteAllText(list, string.Join('\n', files));
-            var (_, output, _) = MsBuild.Capture(root,
-                ["msbuild", Path.Combine(MsBuild.Folder, "Scan.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={Escape(list)}", $"-p:ScanOut={Escape(result)}"],
-                ("AfterMicrosoftNETSdkTargets", null), ("DA_MonoRepoEnabled", null));
-            var described = File.Exists(result) ? File.ReadAllLines(result).Where(l => l.Length > 0).Select(l => l.Split('|')).ToList() : [];
+            var (output, described) = Describe(false);
+            if (described.Count < files.Count) (output, described) = Describe(true);
             if (described.Count == 0) throw new ToolException($"MSBuild could not read the projects of {source}:{Environment.NewLine}{output.Trim()}");
 
             var notes = new List<string>();
@@ -43,11 +38,23 @@ internal static class SourceScan
                     continue;
                 }
                 var analyzer = Is(d[6], true) || Is(d[5], false) && d[9] != "0";
-                projects.Add(new SourceProject(d[1], Path.GetFullPath(d[0]), name, analyzer, Keep(d, analyzer), analyzer ? "" : LowestFrameworks(d[11])));
+                projects.Add(new SourceProject(d[1], Path.GetFullPath(d[0]), name, analyzer, Keep(d, analyzer), analyzer ? "" : LowestFrameworks(d[11]), d[7] != "0", !analyzer && d[9] != "0"));
             }
             return (projects.OrderBy(p => p.PackageId, StringComparer.OrdinalIgnoreCase).ToList(), notes);
         }
         finally { scratch.Delete(true); }
+
+        (string Output, List<string[]> Described) Describe(bool oneByOne)
+        {
+            var list = Path.Combine(scratch.FullName, "projects");
+            var result = Path.Combine(scratch.FullName, "described");
+            File.WriteAllText(list, string.Join('\n', files));
+            File.Delete(result);
+            var (_, said, error) = MsBuild.Capture(root,
+                ["msbuild", Path.Combine(MsBuild.Folder, "Scan.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={Escape(list)}", $"-p:ScanOut={Escape(result)}", $"-p:ScanOneByOne={oneByOne}"],
+                ("AfterMicrosoftNETSdkTargets", null), ("DA_MonoRepoEnabled", null));
+            return (said + error, File.Exists(result) ? File.ReadAllLines(result).Where(l => l.Length > 0).Select(l => l.Split('|')).ToList() : []);
+        }
     }
 
     /// <summary>
@@ -74,11 +81,10 @@ internal static class SourceScan
 
     static string? Keep(string[] d, bool analyzer) =>
         d[4].Contains("MSBuildSdk", StringComparison.OrdinalIgnoreCase) ? "it is an MSBuild SDK"
-        : d[7] != "0" ? "it brings build files, which a project reference does not"
+        : d[12] != "0" ? "it brings build files per target framework, which only NuGet can choose"
         : d[8] != "0" ? "it brings content files, which a project reference does not"
         : d[10] != "0" ? "it brings native files, which a project reference does not"
-        : d[9] != "0" && !Is(d[5], false) ? "it brings an analyzer beside its assembly, which a project reference does not"
-        : Is(d[5], false) && !analyzer ? "it has no assembly of its own"
+        : Is(d[5], false) && !analyzer && d[7] == "0" ? "it has no assembly of its own"
         : null;
 
     static string Escape(string path) => path.Replace("%", "%25").Replace(";", "%3B");

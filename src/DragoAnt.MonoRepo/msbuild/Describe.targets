@@ -6,6 +6,8 @@
         <In>$([System.String]::Copy('%(_DA_Item.PackagePath)').Replace('\','/').TrimStart('/').ToLowerInvariant())</In>
       </_DA_Packed>
       <_DA_Build Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('build'))" />
+      <!-- build/net8.0/: chosen by target framework, which only NuGet does. -->
+      <_DA_BuildByFramework Include="@(_DA_Build)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_DA_Build.In)', '^build[a-z]*/(net|uap|mono|xamarin)'))" />
       <_DA_Content Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('contentfiles'))" />
       <_DA_Native Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('runtimes'))" />
       <_DA_Analyzer Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('analyzers'))" />
@@ -18,6 +20,7 @@
         <OwnOutput>$(IncludeBuildOutput)</OwnOutput>
         <Analyzer>$(IsRoslynComponent)</Analyzer>
         <BuildFiles>@(_DA_Build->Count())</BuildFiles>
+        <BuildByFramework>@(_DA_BuildByFramework->Count())</BuildByFramework>
         <ContentFiles>@(_DA_Content->Count())</ContentFiles>
         <NativeFiles>@(_DA_Native->Count())</NativeFiles>
         <AnalyzerFiles>@(_DA_Analyzer->Count())</AnalyzerFiles>

@@ -19,8 +19,8 @@ public sealed class DocumentationTests
     [Fact]
     public void Every_code_has_a_section_and_the_skill_knows_it()
     {
-        var codes = Regex.Matches(Read("src/DragoAnt.MonoRepo/msbuild/DragoAnt.MonoRepo.Swap.targets"), "Code=\"(DAMR\\d+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
-        Assert.Equal(4, codes.Count);
+        var codes = Regex.Matches(Read("src/DragoAnt.MonoRepo/msbuild/DragoAnt.MonoRepo.Swap.targets") + Read("src/DragoAnt.MonoRepo/msbuild/DragoAnt.MonoRepo.Restore.targets"), "Code=\"(DAMR\\d+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
+        Assert.Equal(5, codes.Count);
         Assert.All(codes, code =>
         {
             Assert.Contains($"\n## {code}", Read("docs/reference/codes.md").ReplaceLineEndings("\n"));

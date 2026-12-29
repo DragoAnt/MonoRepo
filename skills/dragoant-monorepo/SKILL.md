@@ -60,6 +60,7 @@ Do not add source projects to the repository's own solution, and do not build th
 | `DAMR002` | build without `--no-restore`, always with `da-monorepo dotnet` |
 | `DAMR003` | the command after `Fix:`, when the change in that package matters for this project; otherwise `skip` |
 | `DAMR004` | pack with `-p:DA_MonoRepoEnabled=false`. Never work around it |
+| `DAMR005` | the tool is older than the file: tell the user to update it |
 
 - `stays a package: it brings …`: expected. `da-monorepo use <package>` takes the source without that part; tell the user what is missing.
 - `NU1201` or `NETSDK1045` in a source project: the consumer's framework or .NET SDK does not fit the checkout. Do not change the target frameworks to get around it; report it.

@@ -14,7 +14,7 @@ internal static class Git
         if (Ask(directory, "remote", "get-url", "origin")?.TrimEnd('/') is not { } address) return new DirectoryInfo(root).Name;
         if (address.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) address = address[..^4];
         // Owner and name: two owners can have a repository of one name.
-        return string.Join('/', address.Split('/', ':', '\\').Where(p => p.Length > 0).TakeLast(2));
+        return string.Join('/', address.Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git").TakeLast(2));
     }
 
     /// <summary>Hides a local file from git through .git/info/exclude, which is never committed. False: it is tracked, or there is no repository.</summary>

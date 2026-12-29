@@ -38,4 +38,8 @@ da-monorepo dotnet test --solution Shop.slnx
 
 ## Before you push
 
-Run plain `dotnet build` once. It uses the published packages, as your CI does. When it fails because the change in the library is not published yet, publish the library first.
+The build from source ignores version numbers, and the packages do not. So the last step is one with packages:
+
+1. Raise the version of each library you changed, and in every library above it the version of the package it asks for. When `Lib` still asks for the old `Core`, NuGet takes the old one and the bug is back, without a warning.
+2. Publish in the order of the chain: `Core`, then `Lib`.
+3. Run plain `dotnet test` in `Shop`. It uses the published packages, as your CI does.

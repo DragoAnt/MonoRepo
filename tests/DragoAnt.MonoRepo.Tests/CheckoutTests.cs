@@ -29,6 +29,26 @@ public sealed class CheckoutTests(Feed feed)
     }
 
     [Fact]
+    public void One_unreadable_project_does_not_hide_the_others()
+    {
+        using var w = new Workspace(feed);
+        w.Write("core/Broken/Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><Import Project=\"missing.props\" /></Project>");
+        var added = w.Tool(".", "add", "core", "--at", ".");
+        Assert.Contains("Acme.Core from source", added);
+        Assert.Contains("Broken.csproj is left out: MSBuild could not read it", added);
+    }
+
+    [Fact]
+    public void A_file_of_a_newer_version_is_refused()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Tool("app", "add", "../lib", "--at", ".");
+        w.Write("app/Directory.MonoRepo.props", w.Read("app/Directory.MonoRepo.props").Replace("Format=\"1\"", "Format=\"2\""));
+        Assert.Contains("DAMR005", w.ToolFails(1, "app", "dotnet", "build", "App"));
+    }
+
+    [Fact]
     public void Sync_finds_a_renamed_package()
     {
         using var w = new Workspace(feed);

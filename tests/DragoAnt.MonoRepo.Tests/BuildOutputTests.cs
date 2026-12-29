@@ -23,7 +23,6 @@ public sealed class BuildOutputTests(Feed feed)
         var log = w.Tool("app", "dotnet", "build", "App", "-v:detailed");
         Assert.Contains($"Nearest file: {w.At("app/Directory.MonoRepo.props")}", log);
         Assert.Contains("listed, but App does not reference it: Acme.Generator", log);
-        Assert.Contains("stays a package: Acme.Build (it brings build files", log);
     }
 
     [Fact]

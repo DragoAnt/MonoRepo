@@ -1,6 +1,6 @@
 # Codes
 
-Every warning and error of `da-monorepo` in a build. `DAMR002` to `DAMR004` are one line: what is wrong, `Fix:` the change to make, `Or:` an alternative, how to silence it, and the address of its section here.
+Every warning and error of `da-monorepo` in a build. `DAMR002` to `DAMR005` are one line: what is wrong, `Fix:` the change to make, `Or:` an alternative, how to silence it, and the address of its section here.
 
 | Code | Severity | In short |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Every warning and error of `da-monorepo` in a build. `DAMR002` to `DAMR004` are 
 | [`DAMR002`](#damr002) | error | restored without the switch |
 | [`DAMR003`](#damr003) | warning | a listed package is still used as a package |
 | [`DAMR004`](#damr004) | error | packing with the switch on |
+| [`DAMR005`](#damr005) | error | a newer version wrote the file |
 
 ## DAMR001
 
@@ -35,7 +36,7 @@ This error cannot be silenced.
 
 `DAMR003` (warning): the project does not reference the package itself. Another package brings it, or a project of a checkout where the package is not switched ([which file counts](./files.md#which-file-counts)).
 
-**Fix:** when a project of another checkout brings it, switch that one on too: `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>`. When a package brings it: `da-monorepo attach <package> --to <project>`.
+**Fix:** when a project of another checkout brings it, switch that one on too: `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>`. When a package brings it that is not listed: `da-monorepo add <checkout of that package>`, or only this one: `da-monorepo attach <package> --to <project>`.
 
 **Or:** `da-monorepo skip <package>` keeps the package here.
 
@@ -48,5 +49,15 @@ This error cannot be silenced.
 `DAMR004` (error): the package would depend on versions that exist only on this machine.
 
 **Fix:** `dotnet pack -p:DA_MonoRepoEnabled=false`.
+
+This error cannot be silenced.
+
+## DAMR005
+
+**A newer version wrote the file**
+
+`DAMR005` (error): a `Directory.MonoRepo.props` has a format or a kind of package that the installed version does not know.
+
+**Fix:** `dotnet tool update --global DragoAnt.MonoRepo`, then `da-monorepo install` when it is installed.
 
 This error cannot be silenced.

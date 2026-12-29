@@ -41,6 +41,8 @@ internal sealed class LevelFile
         }
         var root = new XElement("Project",
             new XComment(" Local, for this machine. Written by da-monorepo (https://github.com/DragoAnt/MonoRepo): it owns the labelled groups. "));
+        // The engine refuses a higher Format: a file outlives the tool that wrote it.
+        root.Add(new XElement("ItemGroup", new XAttribute("Label", "File"), new XElement("DA_MonoRepoRead", new XAttribute("Include", "$(MSBuildThisFileFullPath)"), new XAttribute("Format", "1"))));
         if (!Paths.Same(path, GlobalPath))
         {
             root.Add(new XElement("PropertyGroup", new XAttribute("Label", "Above"),
@@ -129,7 +131,8 @@ internal sealed class LevelFile
             var path = Escape(relative);
             if (!System.IO.Path.IsPathRooted(relative)) path = "$(MSBuildThisFileDirectory)" + path;
             var item = new XElement(Package, new XAttribute("Include", project.PackageId), new XAttribute("Path", path), new XAttribute("Source", Escape(project.Source)));
-            if (project.IsAnalyzer) item.Add(new XAttribute("Kind", "Analyzer"));
+            if (project.IsAnalyzer || project.HasAnalyzers) item.Add(new XAttribute("Kind", project.IsAnalyzer ? "Analyzer" : "WithAnalyzer"));
+            if (project.HasBuildFiles) item.Add(new XAttribute("Brings", "Build"));
             // One attribute per family, because MSBuild compares one pair of frameworks at a time.
             foreach (var framework in project.Frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries))
                 item.Add(new XAttribute(framework.StartsWith("netstandard", StringComparison.Ordinal) ? "Standard" : framework.Contains('.') ? "Core" : "Framework", framework));

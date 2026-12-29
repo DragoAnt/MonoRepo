@@ -32,8 +32,8 @@ Which packages:
   sync     reads the listed checkouts again, after a project was added, renamed
            or moved in one.
   skip     keeps a package, or every package of a source, as a package here.
-  use      takes a package from source although it brings more than its
-           assembly (build files, native files); that part is missing then.
+  use      takes a package from source although it brings native or content
+           files; that part is missing then.
   attach   gives a project the source of a package that only another package
            brings.
   clear    ignores the packages listed above this folder, the global ones too.
