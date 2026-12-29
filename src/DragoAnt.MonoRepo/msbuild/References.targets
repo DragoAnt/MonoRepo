@@ -1,0 +1,17 @@
+<Project>
+  <!-- What a project references, in all of its target frameworks together. -->
+  <Target Name="DA_MonoRepoReferences" Returns="@(_DA_Reference)">
+    <ItemGroup Condition="'$(IsCrossTargetingBuild)'=='true'">
+      <_DA_ReferenceFramework Include="$(TargetFrameworks)" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="DA_MonoRepoReferences" Properties="TargetFramework=%(_DA_ReferenceFramework.Identity)" Condition="'@(_DA_ReferenceFramework)'!=''">
+      <Output TaskParameter="TargetOutputs" ItemName="_DA_Reference" />
+    </MSBuild>
+    <ItemGroup Condition="'$(IsCrossTargetingBuild)'!='true'">
+      <_DA_Reference Include="@(PackageReference)" As="Package" Of="$(MSBuildProjectFullPath)" />
+      <_DA_Reference Include="@(ProjectReference->'%(FullPath)')" As="Project" Of="$(MSBuildProjectFullPath)" />
+      <!-- A package sets these, so they are known after a restore. -->
+      <_DA_Reference Include="$(MSBuildProjectFullPath)" As="Test" Of="$(MSBuildProjectFullPath)" Condition="'$(IsTestProject)'=='true' OR '$(IsTestingPlatformApplication)'=='true'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -7,7 +7,8 @@ Start with `da-monorepo status <project>`: it shows the files that count, the pa
 | no line `MonoRepo: …` in the build | nothing was switched, or the project was up to date | `da-monorepo status <project>`; build with `--no-incremental` |
 | the package is still used, with a [`DAMR003`](./reference/codes.md#damr003) | another package or project brings it | the command after `Fix:` |
 | [`DAMR002`](./reference/codes.md#damr002) | the restore was made without the switch | build without `--no-restore` |
-| [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | pack with `-p:DA_MonoRepoEnabled=false` |
+| [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | `da-monorepo pack`, or one project with `-p:DA_MonoRepoEnabled=false` |
+| green from source, broken with the packages | a library asks for the old version of another one, or a version was not raised | [`da-monorepo pack`](./how-tos/publish-what-you-tested.md) finds it before you publish |
 | the first library is source, the next one a package | only one repository's `Directory.Build.props` has the switch | `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>` |
 | "keeps packages, because the source has no target framework for it" | the library was built for newer frameworks than this project has | nothing, or add the framework to the library and run `da-monorepo sync` |
 | `NU1201` | the list is older than the target frameworks of the source | `da-monorepo sync` |

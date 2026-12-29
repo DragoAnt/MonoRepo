@@ -48,7 +48,7 @@ This error cannot be silenced.
 
 `DAMR004` (error): the package would depend on versions that exist only on this machine.
 
-**Fix:** `dotnet pack -p:DA_MonoRepoEnabled=false`.
+**Fix:** `da-monorepo pack` packs the chain and tests it, or, for one project, `dotnet pack -p:DA_MonoRepoEnabled=false`.
 
 This error cannot be silenced.
 

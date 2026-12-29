@@ -23,6 +23,7 @@ da-monorepo dotnet build                        # or test, run, any dotnet comma
 - Use `da-monorepo dotnet …` for every command, from the folder you ran `add` in or below. It needs no `install`, and it switches the whole chain.
 - **Prove it.** The output of `da-monorepo dotnet build` has a line `MonoRepo: <project> … is built with source projects` with your package under it. No line: nothing was switched, or the project was up to date. `dotnet run`, `dotnet test` and `-v q` print no such line; there, read `da-monorepo status <csproj>`.
 - After a project was added, renamed or moved in a checkout: `da-monorepo sync`.
+- **Before a release**, or when the user asks whether the packages work: `da-monorepo pack` (below).
 - Before you say that you are done, run the plain `dotnet build` as well. It uses the published packages, as CI does. When it fails because the change in the library is not published, say so.
 
 ## The setup: branch or worktree
@@ -48,6 +49,21 @@ Never change the branch of the user's checkout to test something: add a worktree
 
 Do not add source projects to the repository's own solution, and do not build the `.monorepo.slnx` yourself: it can be out of date.
 
+## Pack what was tested
+
+```sh
+da-monorepo pack [<consumer solution or project>...]
+```
+
+It packs the listed packages the consumer uses, builds and tests the consumer with exactly these files, and prints the order to push them in. It pushes nothing and raises no version. Report the last lines; pushing is the user's.
+
+| It says | Do |
+| --- | --- |
+| `asks for <package> <old>, and the checkout makes <new>` | raise that version in the library; it is a real mistake |
+| `is published already; the published one is used` | when you changed that package, its version has to be raised: propose the number, the user decides |
+| `a version that is never published` | ask the user which version the release will have, then `--version <checkout>=<version>` |
+| `Do not publish them` | the consumer fails with the packages: fix it, never skip it |
+
 ## Leave to the user
 
 `install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, then `enable --at <folder above the repositories>`, then a restart of the IDE.
@@ -59,7 +75,7 @@ Do not add source projects to the repository's own solution, and do not build th
 | `DAMR001` | nothing; it is the line about the switch |
 | `DAMR002` | build without `--no-restore`, always with `da-monorepo dotnet` |
 | `DAMR003` | the command after `Fix:`, when the change in that package matters for this project; otherwise `skip` |
-| `DAMR004` | pack with `-p:DA_MonoRepoEnabled=false`. Never work around it |
+| `DAMR004` | `da-monorepo pack`, or one project with `-p:DA_MonoRepoEnabled=false`. Never work around it |
 | `DAMR005` | the tool is older than the file: tell the user to update it |
 
 - `stays a package: it brings …`: expected. `da-monorepo use <package>` takes the source without that part; tell the user what is missing.

@@ -27,6 +27,14 @@
 | `enable` | writes the switch into the file of a folder |
 | `disable` | writes it off |
 
+## Publish
+
+| Command | What it does |
+| --- | --- |
+| `pack [<consumer>...]` | packs the listed packages that a solution or project uses, lowest first, then builds and tests it with exactly these files, and prints the order to push them in ([how](../how-tos/publish-what-you-tested.md)) |
+| `-o <folder>`, `--output` | an empty folder for the packages; default: `.monorepo` in the current folder |
+| `--version <checkout or package>=<version>` | what it will be released as, where a tag decides that; can be repeated |
+
 ## See
 
 | Command | What it does |
@@ -48,7 +56,7 @@
 | Code | Meaning |
 | --- | --- |
 | 0 | done |
-| 1 | failed, or `status` found a problem |
+| 1 | failed, `status` found a problem, or `pack` did not prove the packages |
 | 2 | wrong arguments |
 
 `da-monorepo dotnet` returns the exit code of `dotnet`.

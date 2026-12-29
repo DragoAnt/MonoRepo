@@ -22,6 +22,7 @@ An agent that fixes a library often cannot see whether the fix works where the p
 
 - **It leaves your machine alone.** `da-monorepo dotnet` needs no install and changes nothing outside the build.
 - **It can prove what it did.** The build prints each package that was taken from source; `status --json` and fixed exit codes are for programs.
+- **It proves the packages too.** `da-monorepo pack` packs what you changed, tests the consumer with exactly these files and prints the order to push them in.
 - **It cannot leak.** Nothing shows up in `git status`, and packing with local source is refused.
 
 Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.github.io/MonoRepo/how-tos/give-it-to-an-agent/).
@@ -79,7 +80,7 @@ The file is local: a new one in a git checkout goes into `.git/info/exclude`, ne
 - **Chains work.** A source project's own package references are switched too, as deep as the chain goes.
 - **Generators and analyzers too.** A source generator, an analyzer with its code fixer, their helper assemblies and their `build` files come from source, so you change one and see the result in the consumer.
 - **No list to maintain.** `add` asks MSBuild which packages a checkout makes; `da-monorepo sync` asks again.
-- **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch.
+- **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch. `da-monorepo pack` makes the packages without it.
 - **Old projects keep working.** Where the source has no target framework for a project, that project keeps the package.
 - **It says what it cannot do.** A package with native or content files stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
 - **One command to see it all.** `da-monorepo status` shows what is listed and what is wrong, `--json` adds the file behind each package, and exit codes are fixed.

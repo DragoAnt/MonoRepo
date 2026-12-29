@@ -44,6 +44,7 @@ nav:
       - how-tos/work-in-worktrees.md
       - how-tos/use-one-list-everywhere.md
       - how-tos/use-an-ide.md
+      - how-tos/publish-what-you-tested.md
       - how-tos/give-it-to-an-agent.md
   - Concepts:
       - concepts/how-it-works.md

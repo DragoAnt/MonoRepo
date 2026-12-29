@@ -28,6 +28,7 @@ flowchart LR
 | [Work in worktrees](./how-tos/work-in-worktrees.md) | a task folder with its own copy of each repository |
 | [Use one list everywhere](./how-tos/use-one-list-everywhere.md) | the same source in every repository of the machine |
 | [Use an IDE](./how-tos/use-an-ide.md) | Visual Studio, Rider or VS Code, with and without the source projects in the solution |
+| [Publish what you tested](./how-tos/publish-what-you-tested.md) | the last step: the packages, tested in the consumer before anybody gets them |
 
 ## Concepts and reference
 

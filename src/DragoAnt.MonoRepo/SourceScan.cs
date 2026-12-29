@@ -8,7 +8,7 @@ internal sealed record SourceProject(string PackageId, string Path, string Sourc
 /// <summary>Finds the packages a checkout makes, by asking MSBuild about each of its projects.</summary>
 internal static class SourceScan
 {
-    static readonly string[] Extensions = [".csproj", ".fsproj", ".vbproj"];
+    internal static readonly string[] Extensions = [".csproj", ".fsproj", ".vbproj"];
 
     public static (IReadOnlyList<SourceProject> Projects, IReadOnlyList<string> Notes) Run(string source)
     {
@@ -87,7 +87,7 @@ internal static class SourceScan
         : Is(d[5], false) && !analyzer && d[7] == "0" ? "it has no assembly of its own"
         : null;
 
-    static string Escape(string path) => path.Replace("%", "%25").Replace(";", "%3B");
+    internal static string Escape(string path) => path.Replace("%", "%25").Replace(";", "%3B");
 
     static string FirstError(string output, string file) =>
         output.Split('\n').FirstOrDefault(l => l.Contains("error", StringComparison.Ordinal) && l.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)) is { } line

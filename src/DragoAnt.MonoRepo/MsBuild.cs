@@ -8,6 +8,7 @@ internal static class MsBuild
 {
     public static string Folder => Path.Combine(AppContext.BaseDirectory, "msbuild");
     public static string Engine => Path.Combine(Folder, "DragoAnt.MonoRepo.targets");
+    public static string PackedEngine => Path.Combine(Folder, "DragoAnt.MonoRepo.Packed.targets");
 
     public static (int Exit, string Output, string Error) Capture(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)
     {
@@ -42,16 +43,22 @@ internal static class MsBuild
     }
 
     /// <summary>The variables that put the switch into the builds of one command. The file of the start folder also serves projects outside it.</summary>
-    public static (string Name, string? Value)[] Environment(string start)
+    public static (string Name, string? Value)[] Environment(string start) =>
+    [
+        ("DA_MonoRepoEnabled", "true"),
+        ("DA_MonoRepoFile", LevelFile.Nearest(start)),
+        ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath),
+        .. Load(Engine),
+    ];
+
+    /// <summary>The variables that make every project of a build import a file at its end.</summary>
+    public static (string Name, string? Value)[] Load(string engine)
     {
         var others = System.Environment.GetEnvironmentVariable("AfterMicrosoftNETSdkTargets");
         return
         [
-            ("DA_MonoRepoEnabled", "true"),
-            ("DA_MonoRepoFile", LevelFile.Nearest(start)),
-            ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath),
-            ("CustomAfterMicrosoftCommonCrossTargetingTargets", System.Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonCrossTargetingTargets") is { Length: > 0 } own ? own : Engine),
-            ("AfterMicrosoftNETSdkTargets", string.IsNullOrEmpty(others) || others.Contains("DragoAnt.MonoRepo.targets") ? Engine : $"{others};{Engine}"),
+            ("CustomAfterMicrosoftCommonCrossTargetingTargets", System.Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonCrossTargetingTargets") is { Length: > 0 } own ? own : engine),
+            ("AfterMicrosoftNETSdkTargets", string.IsNullOrEmpty(others) || others.Contains("DragoAnt.MonoRepo.targets") ? engine : $"{others};{engine}"),
         ];
     }
 
@@ -105,6 +112,47 @@ internal static class MsBuild
     }
 
     public static string SdkVersion(string directory) => Capture(directory, ["--version"]) is { Exit: 0 } said ? said.Output.Trim() : "none that global.json accepts";
+
+    /// <summary>What projects reference: a Package by its id, a Project by its path; Test says that the project itself has tests.</summary>
+    public static IReadOnlyList<(string Of, string Kind, string Name)> References(IReadOnlyList<string> projects, params (string Name, string? Value)[] environment)
+    {
+        var scratch = Directory.CreateTempSubdirectory("da-monorepo-");
+        try
+        {
+            string list = Path.Combine(scratch.FullName, "projects"), result = Path.Combine(scratch.FullName, "references");
+            File.WriteAllText(list, string.Join('\n', projects));
+            var (exit, output, error) = Capture(Path.GetDirectoryName(projects[0])!,
+                ["msbuild", Path.Combine(Folder, "References.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={SourceScan.Escape(list)}", $"-p:ScanOut={SourceScan.Escape(result)}"], environment);
+            if (exit != 0) throw new ToolException($"MSBuild failed:\n{(output + error).Trim()}");
+            return File.ReadAllLines(result).Where(l => l.Length > 0).Select(l => l.Split('|')).Select(l => (Path.GetFullPath(l[0]), l[1], l[2])).ToList();
+        }
+        finally { scratch.Delete(true); }
+    }
+
+    /// <summary>Whether a package source of a folder has this version. Null: not every source answered, and the others do not have it.</summary>
+    public static bool? IsPublished(string id, string version, string directory)
+    {
+        var (exit, output, _) = Capture(directory, ["package", "search", id, "--exact-match", "--prerelease", "--format", "json"]);
+        if (exit != 0 || output.IndexOf('{') is var first && first < 0) return null;
+        using var json = JsonDocument.Parse(output[first..]);
+        var sources = json.RootElement.GetProperty("searchResult").EnumerateArray().ToList();
+        if (sources.SelectMany(s => s.TryGetProperty("packages", out var found) ? found.EnumerateArray() : [])
+            .Any(p => string.Equals(Text(p, "id"), id, StringComparison.OrdinalIgnoreCase) && string.Equals(Text(p, "version"), version, StringComparison.OrdinalIgnoreCase))) return true;
+        return json.RootElement.GetProperty("problems").GetArrayLength() > 0 || sources.Any(s => s.TryGetProperty("problems", out var problems) && problems.GetArrayLength() > 0) ? null : false;
+    }
+
+    /// <summary>The folder NuGet unpacks packages into.</summary>
+    public static string? PackageCache(string directory) =>
+        Capture(directory, ["nuget", "locals", "global-packages", "--list"], ("DOTNET_CLI_UI_LANGUAGE", "en")) is { Exit: 0 } said && said.Output.IndexOf("global-packages:", StringComparison.Ordinal) is >= 0 and var at
+            ? said.Output[(at + "global-packages:".Length)..].Trim() : null;
+
+    /// <summary>global.json chooses the test runner, and dotnet test takes other arguments for each.</summary>
+    public static bool UsesTestingPlatform(string directory)
+    {
+        for (var at = new DirectoryInfo(directory); at != null; at = at.Parent)
+            if (Path.Combine(at.FullName, "global.json") is var file && File.Exists(file)) return File.ReadAllText(file).Contains("Microsoft.Testing.Platform", StringComparison.Ordinal);
+        return false;
+    }
 
     static JsonDocument Parse(int exit, string output, string error)
     {

@@ -13,6 +13,8 @@ usage: da-monorepo add | remove <checkout>... [--at <dir> | --global]
        da-monorepo enable | disable [--at <dir> | --global]
        da-monorepo status [<dir or project>] [--json]
        da-monorepo dotnet <arguments of dotnet>...
+       da-monorepo pack [<consumer>...] [-o <dir>]
+                        [--version <checkout or package>=<version>]...
        da-monorepo install | uninstall
        da-monorepo slnx <solution>
        da-monorepo skill
@@ -47,6 +49,14 @@ Build:
            an update of the tool.
   enable   writes the switch into the file, so nobody has to pass it (needs
            install). disable writes it off. da-monorepo dotnet ignores both.
+
+Publish:
+  pack     packs the listed packages that a consumer uses, lowest first, then
+           builds and tests the consumer with exactly these files, and prints
+           the order to push them in. A consumer is a solution or a project;
+           default: the one of this folder. It raises no version and pushes
+           nothing. -o names the folder; default: .monorepo. --version says
+           what a checkout will be released as, where a tag decides that.
 
 See:
   status   shows what is listed, by which file, and what is wrong. With a
@@ -114,20 +124,23 @@ Docs: https://dragoant.github.io/MonoRepo/
             "attach" or "detach" => ($"{level} --to", 1, 1),
             "status" => ("--json", 0, 1),
             "slnx" => ("", 1, 1),
+            "pack" => ("-o --output --version", 0, int.MaxValue),
             "install" or "uninstall" or "skill" => ("", 0, 0),
             _ => null,
         };
         if (takes == null) return Wrong($"unknown command '{args[0]}'");
         var options = new Dictionary<string, string>();
         var names = new List<string>();
+        var versions = new List<string>();
         // --at=<dir> is --at <dir>.
         args = [.. args.SelectMany(a => a.StartsWith("--", StringComparison.Ordinal) && a.IndexOf('=') is > 0 and var at ? new[] { a[..at], a[(at + 1)..] } : [a])];
         for (var i = 1; i < args.Length; i++)
         {
             if (!args[i].StartsWith('-')) names.Add(args[i]);
             else if (!takes.Value.Options.Split(' ').Contains(args[i])) return Wrong($"{args[0]} has no option '{args[i]}'");
-            else if (args[i] is not ("--at" or "--to")) options[args[i]] = "";
+            else if (args[i] is not ("--at" or "--to" or "-o" or "--output" or "--version")) options[args[i]] = "";
             else if (i + 1 >= args.Length) return Wrong($"{args[i]} needs a value");
+            else if (args[i] == "--version") versions.Add(args[++i]);
             else options[args[i]] = args[++i];
         }
         if (names.Count < takes.Value.Least) return Wrong($"{args[0]} needs a name");
@@ -151,6 +164,7 @@ Docs: https://dragoant.github.io/MonoRepo/
             case "enable": return commands.Enable(true);
             case "disable": return commands.Enable(false);
             case "status": return new Status(current, output).Show(names.FirstOrDefault(), options.ContainsKey("--json"));
+            case "pack": return await new Pack(current, output, versions).Run(names, options.GetValueOrDefault("-o") ?? options.GetValueOrDefault("--output"));
             case "slnx": return await commands.Solution(names[0]);
             case "skill":
                 output.WriteLine(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skill", "SKILL.md")));

@@ -1,0 +1,13 @@
+<Project>
+  <!-- ScanList has the paths of projects, one per line. ScanOut gets a line for each of their references. -->
+  <Target Name="Scan">
+    <ReadLinesFromFile File="$(ScanList)">
+      <Output TaskParameter="Lines" ItemName="ScanLine" />
+    </ReadLinesFromFile>
+    <MSBuild Projects="@(ScanLine->'%(FullPath)')" Targets="DA_MonoRepoReferences" BuildInParallel="true"
+             Properties="DA_MonoRepoEnabled=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)References.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)References.targets">
+      <Output TaskParameter="TargetOutputs" ItemName="Reference" />
+    </MSBuild>
+    <WriteLinesToFile File="$(ScanOut)" Lines="@(Reference->'%(Of)|%(As)|%(Identity)')" Overwrite="true" />
+  </Target>
+</Project>
