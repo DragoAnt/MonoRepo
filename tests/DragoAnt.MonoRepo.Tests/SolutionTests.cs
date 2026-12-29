@@ -63,4 +63,26 @@ public sealed class SolutionTests(Feed feed)
         w.Dotnet("app", "build", ".monorepo/App.monorepo.slnx", "-p:DA_MonoRepoEnabled=false");
         Assert.Equal("lib-package+core-package", w.RunApp());
     }
+
+    [Theory]
+    [InlineData("build")]
+    [InlineData("build", "-graph")]
+    [InlineData("msbuild", "-restore", "-m")]
+    public void Every_target_framework_is_switched_by_the_solution(params string[] command)
+    {
+        using var w = new Workspace(feed);
+        w.Write("app/Both/Both.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net$(NETCoreAppMaximumVersion);net$(NETCoreAppMaximumVersion)-windows</TargetFrameworks><EnableWindowsTargeting>true</EnableWindowsTargeting></PropertyGroup>
+            <ItemGroup><PackageReference Include="Acme.Lib" Version="{Feed.Version}" /></ItemGroup></Project>
+            """);
+        w.Write("app/App.slnx", "<Solution><Project Path=\"Both/Both.csproj\" /></Solution>");
+        w.Tool("app", "install");
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+        w.Tool("app", "slnx", "App.slnx");
+
+        var said = w.Dotnet("app", [.. command, ".monorepo/App.monorepo.slnx", "-tl:off", "-v:n"]);
+
+        Assert.Matches(@"MonoRepo: Both \(net[0-9.]+\) is built", said);
+        Assert.Matches(@"MonoRepo: Both \(net[0-9.]+-windows\) is built", said);
+    }
 }
