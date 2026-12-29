@@ -101,6 +101,10 @@ An IDE needs `da-monorepo install` and a restart. It builds and debugs the sourc
 | [Compared with other tools](https://dragoant.github.io/MonoRepo/concepts/compare/) | DNT, XRepo, dotnet-slnmerge and others |
 | [Troubleshooting](https://dragoant.github.io/MonoRepo/troubleshooting/) | what you see, why, what to do |
 
+## Questions, ideas and honest criticism
+
+[Open an issue](https://github.com/DragoAnt/MonoRepo/issues), all three are welcome. If something is confusing, slow or just wrong, say it plainly: that is how it gets better. A small repository that shows the problem is worth more than a long description. Want to fix it yourself? Start with [CONTRIBUTING.md](https://github.com/DragoAnt/MonoRepo/blob/main/CONTRIBUTING.md).
+
 It needs the .NET 10 runtime or later and SDK-style projects.
 
 ## License

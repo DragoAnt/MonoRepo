@@ -12,18 +12,20 @@ flowchart TD
     B --> B2["da-monorepo:<br/>MSBuild's per-user folder, or one command"]
 ```
 
-As read on 29 December 2026, from each project's own page and source:
+Compared on **29 December 2026** with da-monorepo 0.1.0, from each project's page and source. Something is wrong or out of date? [Tell us](https://github.com/DragoAnt/MonoRepo/issues), and we correct it.
 
-| Tool | How it switches | What changes in your repository | License |
-| --- | --- | --- | --- |
-| da-monorepo | in memory, while MSBuild loads a project | nothing | MIT |
-| [Monorepo.Tool](https://github.com/awesome-net-dev/synthetic-monorepo) | in memory, by `Directory.Build` files in a common parent folder; a repository with its own `Directory.Build.targets` is not reached | nothing | MIT on nuget.org |
-| [DNT](https://github.com/RicoSuter/DNT) | rewrites references and the solution, and back | csproj, solution | MIT |
-| [dotnet-references](https://github.com/benmccallum/dotnet-references) | rewrites references | csproj | MIT |
-| [dotnet-slnmerge](https://github.com/ahelper/dotnet-slnmerge) | adds project references and projects | csproj, solution | MIT |
-| [XRepo](https://github.com/andyalm/xrepo) | adds project references and projects; learns from your builds which packages you make | csproj, solution | MIT |
-| [ReferenceSwitcher](https://github.com/tombiddulph/ReferenceSwitcher) | Rider plugin, one reference at a time | csproj | MIT |
-| [FlexRef](https://github.com/mlidbom/Compze.Build.FlexRef) | a pair of references; the open solution decides. Archived | csproj, props | Apache-2.0 |
+| Tool | Version, date | How it switches | Your files change | A chain of packages | Per folder or worktree | IDE | Agent skill | License |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **da-monorepo** | 0.1.0 | in memory, while MSBuild loads a project | no | yes | yes | any | yes | MIT |
+| [Monorepo.Tool](https://github.com/awesome-net-dev/synthetic-monorepo) | 3.0.0, Apr 2026 | in memory, from `Directory.Build` files in a common parent folder; a repository with its own `Directory.Build.targets` is not reached | no | yes | no | any | no | MIT |
+| [DNT](https://github.com/RicoSuter/DNT) | 3.1.4, Apr 2026 | rewrites references and the solution, and back | csproj, solution | what the solution holds | per solution | any | no | MIT |
+| [dotnet-references](https://github.com/benmccallum/dotnet-references) | 2.1.1, Mar 2025 | rewrites references | csproj | what the folder holds | per folder | any | no | MIT |
+| [dotnet-slnmerge](https://gitlab.com/dotnet-slnmerge/dotnet-slnmerge) | 0.8.0, Dec 2026 | adds project references and projects | csproj, solution | yes | per solution | any | no | MIT |
+| [XRepo](https://github.com/andyalm/xrepo) | 2.0.0-beta05, Feb 2026 | adds project references and projects; learns from your builds which packages you make | csproj, solution | what the solution holds | per solution | any | no | MIT |
+| [ReferenceSwitcher](https://github.com/tombiddulph/ReferenceSwitcher) | 0.1.6, Aug 2026 | replaces one reference at a time | csproj | by hand | per project | Rider | no | MIT |
+| [FlexRef](https://github.com/mlidbom/Compze.Build.FlexRef) | 0.8.6, Dec 2026, archived | a pair of references; the open solution decides | csproj, props | what the solution holds | per solution | any | no | Apache-2.0 |
+
+"What the solution holds": only the projects of the solution or folder the tool is given are switched.
 
 ## What people ask of such tools
 

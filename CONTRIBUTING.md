@@ -1,6 +1,8 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome, first ones too. For a larger change open an issue first, so that nobody works for nothing.
+
+You need the .NET SDK 11, and git. Everything else comes with the restore.
 
 | Folder | What is in it |
 | --- | --- |
@@ -15,3 +17,13 @@ dotnet test --solution MonoRepo.slnx
 ```
 
 A test that builds must fail without the change it is for. A new message has the shape of the ones in [docs/codes.md](./docs/reference/codes.md), and a section there.
+
+## Where to change what
+
+| You want | Look at |
+| --- | --- |
+| a reference switched in another way | `msbuild/DragoAnt.MonoRepo.Swap.targets`, `PackageKindTests.cs` |
+| another kind of package from source | `msbuild/Describe.targets` finds the facts, `SourceScan.cs` decides, `LevelFile.cs` writes it down |
+| a new command | `Program.cs` for its arguments and help, `Commands.cs`, `docs/reference/commands.md` |
+| a new message | the `.targets` file, `docs/reference/codes.md`, the skill; a test fails until all three have it |
+| which file wins | `msbuild/DragoAnt.MonoRepo.targets`, `NearerFileTests.cs`, `StartFolderTests.cs` |
