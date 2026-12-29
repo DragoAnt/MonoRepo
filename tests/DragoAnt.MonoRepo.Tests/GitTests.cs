@@ -13,10 +13,13 @@ public sealed class GitTests(Feed feed)
         w.Git("core", "commit", "-q", "-m", "x");
         w.Git("core", "worktree", "add", "-q", "../other-name");
         w.Tool("other-name", "add", "../lib");
-        Assert.True(File.Exists(w.At("other-name/Directory.MonoRepo.props")));
-        Assert.Equal("", w.Git("other-name", "status", "--porcelain"));
+        Assert.True(File.Exists(w.At("other-name/.monorepo/Directory.MonoRepo.props")));
+        Assert.Equal("", w.Git("other-name", "status", "--porcelain", "--untracked-files=all"));
+        // One folder that hides itself: nothing else is new, and nothing of git is changed.
+        Assert.Equal([".git", ".monorepo", "Acme.Core"], Directory.GetFileSystemEntries(w.At("other-name")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(".monorepo", w.Read("core/.git/info/exclude"));
 
         w.Tool(".", "add", "other-name", "--at", ".");
-        Assert.Contains("Source=\"acme/core-repo\"", w.Read(LevelFile.FileName));
+        Assert.Contains("Source=\"acme/core-repo\"", w.Read(LevelFile.Of(".")));
     }
 }

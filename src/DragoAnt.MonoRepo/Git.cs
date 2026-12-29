@@ -17,20 +17,6 @@ internal static class Git
         return string.Join('/', address.Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git").TakeLast(2));
     }
 
-    /// <summary>Hides a local file from git through .git/info/exclude, which is never committed. False: it is tracked, or there is no repository.</summary>
-    public static bool Exclude(string file)
-    {
-        var directory = Path.GetDirectoryName(file)!;
-        if (Root(directory) == null || Ask(directory, "ls-files", "--", file) is not null) return false;
-        if (Ask(directory, "check-ignore", "--", file) != null) return true;
-        if (Ask(directory, "rev-parse", "--git-path", "info/exclude") is not { } relative) return false;
-        var exclude = Path.GetFullPath(relative, directory);
-        Directory.CreateDirectory(Path.GetDirectoryName(exclude)!);
-        var text = File.Exists(exclude) ? File.ReadAllText(exclude) : "";
-        File.AppendAllText(exclude, $"{(text.Length > 0 && !text.EndsWith('\n') ? "\n" : "")}/{Ask(directory, "rev-parse", "--show-prefix")}{Path.GetFileName(file)}\n");
-        return true;
-    }
-
     /// <summary>Creates a folder for local files that hides itself: its .gitignore ignores everything, the .gitignore too.</summary>
     public static void HiddenFolder(string directory)
     {

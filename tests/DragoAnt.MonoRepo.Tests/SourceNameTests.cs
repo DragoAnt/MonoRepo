@@ -13,7 +13,7 @@ public sealed class SourceNameTests(Feed feed)
         w.Git("core", "init", "-q");
         w.Git("core", "remote", "add", "origin", address);
         w.Tool(".", "add", "core", "--at", ".");
-        Assert.Contains($"Source=\"{name}\"", w.Read(LevelFile.FileName));
+        Assert.Contains($"Source=\"{name}\"", w.Read(LevelFile.Of(".")));
     }
 
     [Fact]

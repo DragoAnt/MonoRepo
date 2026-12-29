@@ -44,7 +44,7 @@ public sealed class CheckoutTests(Feed feed)
         using var w = new Workspace(feed);
         w.WriteApp();
         w.Tool("app", "add", "../lib", "--at", ".");
-        w.Write("app/Directory.MonoRepo.props", w.Read("app/Directory.MonoRepo.props").Replace("Format=\"1\"", "Format=\"2\""));
+        w.Write("app/.monorepo/Directory.MonoRepo.props", w.Read("app/.monorepo/Directory.MonoRepo.props").Replace("Format=\"1\"", "Format=\"2\""));
         Assert.Contains("DAMR005", w.ToolFails(1, "app", "dotnet", "build", "App"));
     }
 
@@ -55,7 +55,7 @@ public sealed class CheckoutTests(Feed feed)
         w.Tool(".", "add", "core", "--at", ".");
         w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("<PropertyGroup>", "<PropertyGroup><PackageId>Acme.Renamed</PackageId>"));
         w.Tool(".", "sync", "--at", ".");
-        Assert.Contains("Include=\"Acme.Renamed\"", w.Read(LevelFile.FileName));
-        Assert.DoesNotContain("Include=\"Acme.Core\"", w.Read(LevelFile.FileName));
+        Assert.Contains("Include=\"Acme.Renamed\"", w.Read(LevelFile.Of(".")));
+        Assert.DoesNotContain("Include=\"Acme.Core\"", w.Read(LevelFile.Of(".")));
     }
 }

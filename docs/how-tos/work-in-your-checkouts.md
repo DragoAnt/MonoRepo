@@ -4,7 +4,7 @@ You have the repositories side by side, each on the branch you work on. The buil
 
 ```mermaid
 flowchart LR
-    F["Shop/Directory.MonoRepo.props<br/>lists ../Lib and ../Core"] -.-> S
+    F["Shop/.monorepo/Directory.MonoRepo.props<br/>lists ../Lib and ../Core"] -.-> S
     S["Shop<br/>your branch"] -->|project| L["Lib<br/>your branch"] -->|project| C["Core<br/>your branch"]
 ```
 
@@ -16,7 +16,7 @@ da-monorepo add ../Core ../Lib
 da-monorepo dotnet build
 ```
 
-List every checkout of the chain. The file lands in the root of `Shop`, and git does not see it.
+List every checkout of the chain. The list lands in the folder `.monorepo` in the root of `Shop`, and git does not see it.
 
 ## Build a solution
 

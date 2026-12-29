@@ -26,9 +26,9 @@ flowchart LR
 
 `.monorepo/Shop.monorepo.slnx` is `Shop.slnx` plus the source projects, in a solution folder `.monorepo`. It is the switch as well: whatever is built from it, in an IDE or with `dotnet build`, takes the source. Search, rename and debug go across the repositories.
 
-**How it switches.** Nothing in the file says so. MSBuild tells every project the name of the solution it is built from (`SolutionFileName`), and the part that `install` added switches when that name ends with `.monorepo.slnx`. `-p:DA_MonoRepoEnabled=false` still has the last word.
+**How it switches.** Nothing in the file says so. MSBuild tells every project the name of the solution it is built from (`SolutionFileName`), and the part that `install` added switches when that name ends with `.monorepo.slnx`. `-p:DA_MonoRepoEnabled=false` still has the last word. It works for every target framework, and for `build`, `restore`, `test` and `-graph` of the solution. A project that is built alone, `dotnet build Shop/Shop.csproj`, belongs to no solution and takes the packages; there, use `da-monorepo dotnet build`.
 
-**How git does not see it.** The folder `.monorepo` has a `.gitignore` with one line, `*`, which hides the folder and itself. Your repository's `.gitignore` stays as it is.
+**How git does not see it.** The folder `.monorepo` has a `.gitignore` with one line, `*`, which hides the folder and itself. Your repository's `.gitignore` stays as it is. `git clean -fd`, `git stash -u` and `git reset --hard` leave the local files alone. `git clean -fdx` deletes every ignored file, these too: add `-e .monorepo`, or keep the list above the repository (`add ... --at ..`), and run `slnx` again.
 
 Run `da-monorepo slnx Shop.slnx` again after the list or the solution changed. Delete the file when you no longer need it.
 

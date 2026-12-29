@@ -62,7 +62,7 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 
 ## Choose where it applies
 
-`add` writes `Directory.MonoRepo.props`. It works like `nuget.config`: every such file from a project's folder up counts, and the nearest wins. With `da-monorepo dotnet`, projects of other checkouts follow the file of the folder you are in.
+`add` writes a list, `.monorepo/Directory.MonoRepo.props`. It works like `nuget.config`: every such list from a project's folder up counts, and the nearest wins. With `da-monorepo dotnet`, projects of other checkouts follow the file of the folder you are in.
 
 | You want | Do |
 | --- | --- |
@@ -73,7 +73,7 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 | one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
 | no package from above | `da-monorepo clear` |
 
-The file is local: a new one in a git checkout goes into `.git/info/exclude`, never into a commit. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
+A repository gets one new folder, `.monorepo`, for the list, the second solution and packed packages. It is local: a `.gitignore` inside hides the folder and itself, so your own `.gitignore` stays as it is. Delete the folder, and everything is as before. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
 
 ## Key features
 

@@ -1,10 +1,10 @@
 namespace DragoAnt.MonoRepo;
 
-/// <summary>The commands that change one Directory.MonoRepo.props.</summary>
+/// <summary>The commands that change one list.</summary>
 internal sealed class Commands(string current, TextWriter output, bool global, string? at)
 {
     string FilePath => global ? LevelFile.GlobalPath
-        : Path.Combine(at != null ? Path.GetFullPath(at, current) : Git.Root(current) ?? current, LevelFile.FileName);
+        : LevelFile.Of(at != null ? Path.GetFullPath(at, current) : Git.Root(current) ?? current);
 
     LevelFile Existing() => File.Exists(FilePath) ? LevelFile.Open(FilePath)
         : throw new ToolException($"{FilePath} does not exist. da-monorepo add <checkout> writes it; --at <dir> and --global name another one");
@@ -12,7 +12,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public static int Dotnet(string[] arguments, string current, TextWriter error)
     {
         if (LevelFile.Nearest(current) == null && !File.Exists(LevelFile.GlobalPath))
-            error.WriteLine($"da-monorepo: no {LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
+            error.WriteLine($"da-monorepo: no {LevelFile.LocalFolder}/{LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
         return MsBuild.Pass(current, arguments, MsBuild.Environment(current));
     }
 
@@ -57,14 +57,14 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             }
             var (found, said) = SourceScan.Run(source);
             notes.AddRange(said);
-            if (found.Count == 0) notes.Add($"{Paths.Relative(file.Directory, source)} makes no package: no project there is packable");
+            if (found.Count == 0) notes.Add($"{Paths.Relative(file.Level, source)} makes no package: no project there is packable");
             foreach (var project in found)
                 if (projects.FirstOrDefault(p => p.PackageId.Equals(project.PackageId, StringComparison.OrdinalIgnoreCase)) is { } first)
                     notes.Add($"{project.Path} is left out: {first.Path} makes {project.PackageId} too");
                 else projects.Add(project);
         }
         file.SetPackages(projects);
-        Save(file);
+        file.Save();
         output.WriteLine(file.Path);
         var width = projects.Select(p => p.Source.Length).DefaultIfEmpty().Max();
         foreach (var source in projects.GroupBy(p => p.Source))
@@ -73,16 +73,16 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             output.WriteLine($"  {source.Key.PadRight(width)}  {(taken.Count is > 0 and <= 5 ? string.Join(", ", taken) : $"{taken.Count} packages")} from source");
         }
         foreach (var p in projects.Where(p => p.Keep != null)) notes.Add($"{p.PackageId} stays a package: {p.Keep}. da-monorepo use {p.PackageId} takes the project all the same");
-        var outside = global ? [] : file.Sources.Where(s => !Paths.Contains(file.Directory, s)).ToList();
+        var outside = global ? [] : file.Sources.Where(s => !Paths.Contains(file.Level, s)).ToList();
         if (outside.Count > 0)
-            notes.Add($"outside this folder: {string.Join(", ", outside.Select(s => Paths.Relative(file.Directory, s)))}. Their own references follow this file with da-monorepo dotnet; for a plain dotnet build, write the file above all of them: --at <common folder>");
+            notes.Add($"outside this folder: {string.Join(", ", outside.Select(s => Paths.Relative(file.Level, s)))}. Their own references follow this list with da-monorepo dotnet and in the solution that da-monorepo slnx writes; for any other plain dotnet build, write the list above all of them: --at <common folder>");
         foreach (var note in notes) output.WriteLine($"Note: {note}");
     }
 
     public int Skip(IReadOnlyList<string> names)
     {
         var file = LevelFile.Open(FilePath);
-        var pool = MsBuild.PoolAt(Directory.Exists(file.Directory) ? file.Directory : current).Packages;
+        var pool = MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages;
         foreach (var name in names)
         {
             if (file.Skips(name)) continue;
@@ -92,9 +92,9 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             if (isSource && source == null)
                 throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
             file.Skip(isSource ? source! : name, isSource);
-            output.WriteLine($"{name} stays a package under {file.Directory}");
+            output.WriteLine($"{name} stays a package under {file.Level}");
         }
-        Save(file);
+        file.Save();
         return 0;
     }
 
@@ -103,7 +103,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         var file = Existing();
         foreach (var name in names)
             if (!file.Unskip(name)) throw new ToolException($"{file.Path} does not skip {name}");
-        Save(file);
+        file.Save();
         output.WriteLine($"{string.Join(", ", names)}: no longer skipped");
         return 0;
     }
@@ -111,12 +111,12 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Use(IReadOnlyList<string> names, bool use)
     {
         var file = use ? LevelFile.Open(FilePath) : Existing();
-        var pool = use ? MsBuild.PoolAt(Directory.Exists(file.Directory) ? file.Directory : current).Packages : [];
+        var pool = use ? MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages : [];
         foreach (var name in names)
             if (!use) { if (!file.Unuse(name)) throw new ToolException($"{file.Path} does not use {name}"); }
             else if (pool.Any(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase))) file.Use(name);
             else throw new ToolException($"no file lists a package '{name}' (see da-monorepo status)");
-        Save(file);
+        file.Save();
         output.WriteLine(use ? $"{string.Join(", ", names)}: from source, without the build or content files of the package" : $"{string.Join(", ", names)}: back to the default");
         return 0;
     }
@@ -125,7 +125,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     {
         var file = clear ? LevelFile.Open(FilePath) : Existing();
         file.Clear = clear;
-        Save(file);
+        file.Save();
         output.WriteLine(clear ? $"{file.Path} ignores the packages listed above it, the global ones too" : $"{file.Path} adds to the files above it");
         return 0;
     }
@@ -134,11 +134,11 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     {
         var file = attach ? LevelFile.Open(FilePath) : Existing();
         if (Path.GetExtension(project).ToLowerInvariant() is ".csproj" or ".fsproj" or ".vbproj") project = Path.GetFileNameWithoutExtension(project);
-        if (attach && !MsBuild.PoolAt(Directory.Exists(file.Directory) ? file.Directory : current).Packages.Any(p => p.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))
+        if (attach && !MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages.Any(p => p.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))
             throw new ToolException($"no file lists a package '{package}' (see da-monorepo status)");
         if (attach) file.Attach(package, project);
         else if (!file.Detach(package, project)) throw new ToolException($"{file.Path} does not attach {package} to {project}");
-        Save(file);
+        file.Save();
         output.WriteLine(attach ? $"{project} references the source of {package}" : $"{project} no longer references the source of {package}");
         return 0;
     }
@@ -147,18 +147,10 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     {
         var file = LevelFile.Open(FilePath);
         file.Enabled = enable;
-        Save(file);
-        output.WriteLine($"DA_MonoRepoEnabled is {(enable ? "true" : "false")} under {(global ? "every folder" : file.Directory)}");
+        file.Save();
+        output.WriteLine($"DA_MonoRepoEnabled is {(enable ? "true" : "false")} under {(global ? "every folder" : file.Level)}");
         if (enable && Hook.State != "installed") output.WriteLine("Note: a plain dotnet build and an IDE see it after da-monorepo install");
         return 0;
-    }
-
-    void Save(LevelFile file)
-    {
-        var isNew = !File.Exists(file.Path);
-        file.Save();
-        // Only once: whoever makes git see the file later has a reason.
-        if (isNew && !global) Git.Exclude(file.Path);
     }
 
     public async Task<int> Solution(string solution)

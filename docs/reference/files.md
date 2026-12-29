@@ -1,17 +1,26 @@
 # Files
 
-`Directory.MonoRepo.props` lists packages and the projects that make them. `da-monorepo` writes it, MSBuild reads it.
+Everything local of a folder is in `.monorepo`. Git does not see it, because its `.gitignore` has the one rule `*`, which covers the `.gitignore` too.
+
+| In `.monorepo` | What it is | Written by |
+| --- | --- | --- |
+| `Directory.MonoRepo.props` | the list: packages, and the projects that make them. MSBuild reads it in each build | `add` and the other commands that choose |
+| `<name>.monorepo.slnx` | the solution with the source projects | `slnx` |
+| `packages/` | what was packed and tested, and a package cache for that | `pack` |
+| `.gitignore` | hides the folder and itself | all of them |
+
+Delete the folder, and the repository builds with packages only. `git clean -fdx` deletes it too; `git clean -fdx -e .monorepo` does not.
 
 ## Which file counts
 
 For each project, in this order; the later one wins:
 
 1. The global file, `~/.dragoant/Directory.MonoRepo.props`.
-2. Every `Directory.MonoRepo.props` above the project, from the top down.
+2. Every `.monorepo/Directory.MonoRepo.props` above the project, from the top down.
 
 A command changes one file: the one in the folder after `--at`, the global one with `--global`, otherwise the one in the root of the current git checkout.
 
-**Projects of another checkout look above their own folder.** When `Shop/Directory.MonoRepo.props` lists `../Lib`, a project in `Lib` does not see that file. So:
+**Projects of another checkout look above their own folder.** When `Shop/.monorepo/Directory.MonoRepo.props` lists `../Lib`, a project in `Lib` does not see that file. So:
 
 - `da-monorepo dotnet` gives such a project the file of the folder you run it in. A project below that folder still finds a nearer file of its own.
 - The solution that `da-monorepo slnx` wrote does the same with the file of its folder.
@@ -19,7 +28,7 @@ A command changes one file: the one in the folder after `--at`, the global one w
 
 ```mermaid
 flowchart TB
-    G["global file"] --> R["/src/Directory.MonoRepo.props"] --> S["/src/Shop/Directory.MonoRepo.props"] --> P["Shop.csproj<br/>the last one wins"]
+    G["global file"] --> R["/src/.monorepo/Directory.MonoRepo.props"] --> S["/src/Shop/.monorepo/Directory.MonoRepo.props"] --> P["Shop.csproj<br/>the last one wins"]
 ```
 
 An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
@@ -28,14 +37,14 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
 
 ```xml
 <Project>
-  <PropertyGroup Label="Above">…</PropertyGroup>   <!-- finds the next file up -->
-  <Import Project="$(_DA_MonoRepoAbove)" Condition="'$(_DA_MonoRepoAbove)'!=''" />
+  <PropertyGroup Label="Above">…</PropertyGroup>   <!-- finds the next list up -->
+  <Import Project="$(_DA_MonoRepoAbove)/.monorepo/Directory.MonoRepo.props" Condition="'$(_DA_MonoRepoAbove)'!=''" />
   <PropertyGroup>
     <DA_MonoRepoEnabled>true</DA_MonoRepoEnabled>   <!-- enable, disable -->
   </PropertyGroup>
   <ItemGroup Label="Clear">…</ItemGroup>            <!-- clear -->
   <ItemGroup Label="Sources">                       <!-- add, remove -->
-    <DA_MonoRepoSource Include="../Core" />
+    <DA_MonoRepoSource Include="../../Core" />
   </ItemGroup>
   <ItemGroup Label="Packages">…</ItemGroup>         <!-- written again by add, remove and sync -->
   <ItemGroup Label="Use">…</ItemGroup>              <!-- use, unuse -->
@@ -48,7 +57,7 @@ It is an ordinary MSBuild file. The tool changes the labelled groups and the swi
 
 ```xml
 <ItemGroup>
-  <DA_MonoRepoPackage Include="Acme.Core" Path="$(MSBuildThisFileDirectory)../Core/Acme.Core.csproj" />
+  <DA_MonoRepoPackage Include="Acme.Core" Path="$(MSBuildThisFileDirectory)../../Core/Acme.Core.csproj" />
 </ItemGroup>
 ```
 

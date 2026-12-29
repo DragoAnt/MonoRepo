@@ -3,7 +3,9 @@ namespace DragoAnt.MonoRepo.Tests;
 public sealed class LevelFileTests : IDisposable
 {
     readonly string _root = Directory.CreateTempSubdirectory("da-monorepo-file-").FullName;
-    string FilePath => Path.Combine(_root, LevelFile.FileName);
+    string FilePath => LevelFile.Of(_root);
+
+    public LevelFileTests() => Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
     [Fact]
     public void What_a_person_wrote_stays()
