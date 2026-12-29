@@ -72,7 +72,7 @@ public sealed class SolutionTests(Feed feed)
     {
         using var w = new Workspace(feed);
         w.Write("app/Both/Both.csproj", $"""
-            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net$(NETCoreAppMaximumVersion);net$(NETCoreAppMaximumVersion)-windows</TargetFrameworks><EnableWindowsTargeting>true</EnableWindowsTargeting></PropertyGroup>
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net$(NETCoreAppMaximumVersion);net$(NETCoreAppMaximumVersion)-windows</TargetFrameworks><EnableWindowsTargeting>true</EnableWindowsTargeting><DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads></PropertyGroup>
             <ItemGroup><PackageReference Include="Acme.Lib" Version="{Feed.Version}" /></ItemGroup></Project>
             """);
         w.Write("app/App.slnx", "<Solution><Project Path=\"Both/Both.csproj\" /></Solution>");
