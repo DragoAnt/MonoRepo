@@ -1,4 +1,5 @@
 site_name: da-monorepo
+site_description: Switch NuGet PackageReference to ProjectReference during a build. Cross-repository .NET development for AI agents and people.
 site_url: https://dragoant.github.io/MonoRepo/
 repo_url: https://github.com/DragoAnt/MonoRepo
 edit_uri: edit/main/docs/
@@ -46,6 +47,7 @@ nav:
       - how-tos/give-it-to-an-agent.md
   - Concepts:
       - concepts/how-it-works.md
+      - concepts/compare.md
   - Reference:
       - reference/commands.md
       - reference/files.md

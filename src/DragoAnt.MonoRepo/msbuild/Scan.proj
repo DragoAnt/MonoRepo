@@ -8,6 +8,6 @@
              Properties="DA_MonoRepoEnabled=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)Describe.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)Describe.targets">
       <Output TaskParameter="TargetOutputs" ItemName="Described" />
     </MSBuild>
-    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)')" Overwrite="true" />
+    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)|%(Frameworks)')" Overwrite="true" />
   </Target>
 </Project>

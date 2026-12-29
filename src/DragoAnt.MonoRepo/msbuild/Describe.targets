@@ -13,6 +13,7 @@
         <Id>$(PackageId)</Id>
         <Packable>$(IsPackable)</Packable>
         <Tool>$(PackAsTool)</Tool>
+        <Frameworks>$([System.String]::Copy('$(TargetFrameworks);$(TargetFramework)').Replace(';',','))</Frameworks>
         <Type>$(PackageType.Replace(';',','))</Type>
         <OwnOutput>$(IncludeBuildOutput)</OwnOutput>
         <Analyzer>$(IsRoslynComponent)</Analyzer>

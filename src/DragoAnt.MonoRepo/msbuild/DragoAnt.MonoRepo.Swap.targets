@@ -2,7 +2,15 @@
 
   <ItemGroup>
     <!-- A package with Keep says why it cannot be a project reference. -->
-    <_DA_MonoRepoPool Include="@(DA_MonoRepoPackage)" Exclude="@(DA_MonoRepoPackage->HasMetadata('Keep'));$(_DA_MonoRepoSelf)" />
+    <_DA_MonoRepoListed Include="@(DA_MonoRepoPackage)" Exclude="@(DA_MonoRepoPackage->HasMetadata('Keep'));$(_DA_MonoRepoSelf)" />
+    <!-- Core, Standard and Framework are the lowest target frameworks the source has; with none of them it always fits. -->
+    <_DA_MonoRepoNamed Include="@(_DA_MonoRepoListed->HasMetadata('Core'));@(_DA_MonoRepoListed->HasMetadata('Standard'));@(_DA_MonoRepoListed->HasMetadata('Framework'))" />
+    <_DA_MonoRepoCore Include="@(_DA_MonoRepoListed->HasMetadata('Core'))" Fits="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', '%(Core)'))" />
+    <_DA_MonoRepoStandard Include="@(_DA_MonoRepoListed->HasMetadata('Standard'))" Fits="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', '%(Standard)'))" />
+    <_DA_MonoRepoFramework Include="@(_DA_MonoRepoListed->HasMetadata('Framework'))" Fits="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', '%(Framework)'))" />
+    <_DA_MonoRepoFits Include="@(_DA_MonoRepoCore->WithMetadataValue('Fits','True'));@(_DA_MonoRepoStandard->WithMetadataValue('Fits','True'));@(_DA_MonoRepoFramework->WithMetadataValue('Fits','True'))" />
+    <_DA_MonoRepoUnfit Include="@(_DA_MonoRepoNamed->Distinct())" Exclude="@(_DA_MonoRepoFits)" />
+    <_DA_MonoRepoPool Include="@(_DA_MonoRepoListed)" Exclude="@(_DA_MonoRepoUnfit)" />
     <_DA_MonoRepoOther Include="@(DA_MonoRepoPackage)" Exclude="$(_DA_MonoRepoSelf)" />
     <_DA_MonoRepoIsSource Include="@(DA_MonoRepoPackage)" Exclude="@(_DA_MonoRepoOther)" />
 
@@ -12,6 +20,8 @@
     <PackageReference Include="@(_DA_MonoRepoAttach)" />
 
     <PackageReference Update="@(_DA_MonoRepoPool)" DA_MonoRepoProject="%(_DA_MonoRepoPool.Path)" DA_MonoRepoKind="%(_DA_MonoRepoPool.Kind)" DA_MonoRepoId="%(Identity)" />
+    <_DA_MonoRepoNotHere Include="@(_DA_MonoRepoUnfit)" Exclude="@(PackageReference)" />
+    <DA_MonoRepoUnfit Include="@(_DA_MonoRepoUnfit)" Exclude="@(_DA_MonoRepoNotHere)" />
     <DA_MonoRepoSwapped Include="@(PackageReference->HasMetadata('DA_MonoRepoProject'))" />
     <PackageReference Remove="@(DA_MonoRepoSwapped)" />
 
@@ -44,6 +54,14 @@
     <!-- The terminal logger shows no messages, only warnings. -->
     <Message Importance="high" Text="$(_DA_MonoRepoText)" Condition="'$(_MSBUILDTLENABLED)'!='1'" />
     <Warning File="$(MSBuildProjectFullPath)" Code="DAMR001" Text="$(_DA_MonoRepoText)" Condition="'$(_MSBUILDTLENABLED)'=='1'" />
+  </Target>
+
+  <Target Name="DA_MonoRepoReportUnfit" BeforeTargets="ResolveProjectReferences" Condition="'@(DA_MonoRepoUnfit)'!=''">
+    <PropertyGroup>
+      <_DA_MonoRepoUnfitText>MonoRepo: $(MSBuildProjectName) ($(TargetFramework)) keeps packages, because the source has no target framework for it:%0A    @(DA_MonoRepoUnfit->'%(Identity) has %(Core) %(Standard) %(Framework)', '%0A    ')</_DA_MonoRepoUnfitText>
+    </PropertyGroup>
+    <Message Importance="high" Text="$(_DA_MonoRepoUnfitText)" Condition="'$(_MSBUILDTLENABLED)'!='1'" />
+    <Warning File="$(MSBuildProjectFullPath)" Code="DAMR001" Text="$(_DA_MonoRepoUnfitText)" Condition="'$(_MSBUILDTLENABLED)'=='1'" />
   </Target>
 
   <!-- For -v:detailed and a binary log: why a listed package is, or is not, a project here. -->

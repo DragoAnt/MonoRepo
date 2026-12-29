@@ -51,6 +51,15 @@ It is an ordinary MSBuild file. The tool changes the labelled groups and the swi
 </ItemGroup>
 ```
 
+What the tool adds to a package it found:
+
+| Attribute | Meaning |
+| --- | --- |
+| `Source` | owner and name of the repository; `skip <source>` uses it |
+| `Kind` | `Analyzer`: referenced as an analyzer |
+| `Keep` | why it stays a package |
+| `Core`, `Standard`, `Framework` | the lowest target framework of each family the source has; a project that fits none of them keeps the package. Without any, it always fits |
+
 ## Properties
 
 | Property | Value |

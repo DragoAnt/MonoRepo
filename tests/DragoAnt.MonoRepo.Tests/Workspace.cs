@@ -146,7 +146,7 @@ public sealed class Workspace : IDisposable
 
     internal static (int Exit, string Output) Start(string directory, string file, string[] arguments, Dictionary<string, string?> environment)
     {
-        var info = new ProcessStartInfo(file, arguments) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var info = new ProcessStartInfo(file, arguments) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, UseShellExecute = false };
         foreach (var name in new[] { "MSBuildSDKsPath", "MSBUILD_EXE_PATH", "MSBuildExtensionsPath", "MSBuildLoadMicrosoftTargetsReadOnly",
             // A CI sets these for its own build; here MSBuild and NuGet would read them as this build's.
             "NUGET_PACKAGES", "VERSION", "CONFIGURATION", "BUILD_PROPS", "SOLUTION" }) info.Environment.Remove(name);

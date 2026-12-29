@@ -6,8 +6,8 @@
     <ToolCommandName>da-monorepo</ToolCommandName>
     <PackageId>DragoAnt.MonoRepo</PackageId>
     <AssemblyName>da-monorepo</AssemblyName>
-    <Description>da-monorepo: builds .NET repositories against each other's source. Package references become project references on the fly, without a change in any repository.</Description>
-    <PackageTags>$(PackageTags);msbuild;nuget;monorepo;packagereference;projectreference;dotnet-tool</PackageTags>
+    <Description>Cross-repository development for .NET, for AI agents and people: switch NuGet PackageReference to a local ProjectReference while a build runs, and debug or test a package from its source without a change in any repository. With an agent skill.</Description>
+    <PackageTags>$(PackageTags);dotnet-tool;ai-agents;agent-skills;monorepo;cross-repository;package-reference;project-reference;packagereference;projectreference;nuget;msbuild;debugging;local-development;worktree</PackageTags>
     <PackageProjectUrl>https://dragoant.github.io/MonoRepo/</PackageProjectUrl>
     <DASDK_PackageReadmeSourcePath>$(MSBuildProjectDirectory)/../../README.md</DASDK_PackageReadmeSourcePath>
   </PropertyGroup>

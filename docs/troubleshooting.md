@@ -9,7 +9,8 @@ Start with `da-monorepo status <project>`: it shows the files that count, the pa
 | [`DAMR002`](./reference/codes.md#damr002) | the restore was made without the switch | build without `--no-restore` |
 | [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | pack with `-p:DA_MonoRepoEnabled=false` |
 | the first library is source, the next one a package | only one repository's `Directory.Build.props` has the switch | `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>` |
-| `NU1201` | the source does not have the target framework of the consumer | build the library for it, or `da-monorepo skip` it |
+| "keeps packages, because the source has no target framework for it" | the library was built for newer frameworks than this project has | nothing, or add the framework to the library and run `da-monorepo sync` |
+| `NU1201` | the list is older than the target frameworks of the source | `da-monorepo sync` |
 | `NETSDK1045` | the .NET SDK of the consumer does not know a target framework of the source | a newer SDK in the consumer's `global.json` |
 | `NU1108` or `MSB4006` | the projects form a cycle that the packages do not | `da-monorepo skip` one of them |
 | "stays a package" in the output of `add` | it brings more than its assembly | [the limits](./concepts/how-it-works.md#limits); `da-monorepo use <package>` takes it all the same |

@@ -130,6 +130,9 @@ internal sealed class LevelFile
             if (!System.IO.Path.IsPathRooted(relative)) path = "$(MSBuildThisFileDirectory)" + path;
             var item = new XElement(Package, new XAttribute("Include", project.PackageId), new XAttribute("Path", path), new XAttribute("Source", Escape(project.Source)));
             if (project.IsAnalyzer) item.Add(new XAttribute("Kind", "Analyzer"));
+            // One attribute per family, because MSBuild compares one pair of frameworks at a time.
+            foreach (var framework in project.Frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                item.Add(new XAttribute(framework.StartsWith("netstandard", StringComparison.Ordinal) ? "Standard" : framework.Contains('.') ? "Core" : "Framework", framework));
             if (project.Keep != null) item.Add(new XAttribute("Keep", project.Keep));
             item.Add(new XAttribute("Condition", $"Exists('{path}')"));
             group.Add(item);

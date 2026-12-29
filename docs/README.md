@@ -1,6 +1,6 @@
 # da-monorepo
 
-Build .NET repositories against each other's source. `da-monorepo` turns a `PackageReference` into a `ProjectReference` while a build runs, and changes no file of a repository.
+Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, and changes no file of a repository.
 
 ```mermaid
 flowchart LR
@@ -23,17 +23,18 @@ flowchart LR
 
 | Page | For |
 | --- | --- |
+| [Give it to an AI agent](./how-tos/give-it-to-an-agent.md) | the agent skill, and what an agent should not do |
 | [Work in your checkouts](./how-tos/work-in-your-checkouts.md) | the branches you have open, side by side |
 | [Work in worktrees](./how-tos/work-in-worktrees.md) | a task folder with its own copy of each repository |
 | [Use one list everywhere](./how-tos/use-one-list-everywhere.md) | the same source in every repository of the machine |
 | [Use an IDE](./how-tos/use-an-ide.md) | Visual Studio, Rider or VS Code, with and without the source projects in the solution |
-| [Give it to an AI agent](./how-tos/give-it-to-an-agent.md) | the agent skill, and what an agent should not do |
 
 ## Concepts and reference
 
 | Page | What is in it |
 | --- | --- |
 | [How it works](./concepts/how-it-works.md) | the hook, the switch, the limits |
+| [Compared with other tools](./concepts/compare.md) | DNT, XRepo, dotnet-slnmerge and others |
 | [Commands](./reference/commands.md) | every command and exit code |
 | [Files](./reference/files.md) | which file counts, the format, the properties |
 | [Codes](./reference/codes.md) | every warning and error |

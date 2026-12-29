@@ -51,7 +51,7 @@ Switching on or off changes `obj`, so the next build restores. `dotnet build` do
 - **Packages behind packages.** `Shop` uses the package `Acme.Lib`, and only `Acme.Core` is a source: nothing in `Shop` references `Acme.Core`, so there is nothing to switch. The build warns with [`DAMR003`](../reference/codes.md#damr003); `da-monorepo attach Acme.Core --to Shop` adds the reference.
 - **One `obj` per checkout.** Two consumers that build the same checkout with different lists restore it again each time, and must not build at the same moment. Give each its own worktree.
 - **Folder names.** The .NET SDK cannot build a project in a folder with an escape such as `%20` in its name.
-- **Target frameworks.** The .NET SDK of the consumer builds the source projects, so it must know their target frameworks.
+- **Target frameworks.** A project whose target framework the source does not have keeps the package, and the build says so. The .NET SDK of the consumer builds the source, so it must know the source's frameworks.
 - **`GeneratePathProperty`.** `$(PkgAcme_Core)` is empty: there is no package folder.
 - **Cycles.** A repository whose package uses, through another repository, an older version of itself has no cycle between packages, but has one between projects. `da-monorepo skip` one of them.
 - **References added by a second SDK** after the targets of `Microsoft.NET.Sdk` are not seen.
