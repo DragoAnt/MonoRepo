@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/DragoAnt.MonoRepo/DragoAnt.MonoRepo.csproj" />
+  <Project Path="tests/DragoAnt.MonoRepo.Tests/DragoAnt.MonoRepo.Tests.csproj" />
+</Solution>

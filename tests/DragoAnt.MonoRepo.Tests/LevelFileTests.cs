@@ -1,0 +1,79 @@
+namespace DragoAnt.MonoRepo.Tests;
+
+public sealed class LevelFileTests : IDisposable
+{
+    readonly string _root = Directory.CreateTempSubdirectory("da-monorepo-file-").FullName;
+    string FilePath => Path.Combine(_root, LevelFile.FileName);
+
+    [Fact]
+    public void What_a_person_wrote_stays()
+    {
+        File.WriteAllText(FilePath, "<Project><!-- mine --><PropertyGroup><Mine>1</Mine></PropertyGroup><ItemGroup><DA_MonoRepoPackage Remove=\"X\" /></ItemGroup></Project>");
+        var file = LevelFile.Open(FilePath);
+        file.AddSource(Path.Combine(_root, "a"));
+        file.SetPackages([new SourceProject("A", Path.Combine(_root, "a", "A.csproj"), "a", false, null)]);
+        file.Enabled = true;
+        file.Save();
+        file = LevelFile.Open(FilePath);
+        file.RemoveSource(Path.Combine(_root, "a"));
+        file.SetPackages([]);
+        file.Enabled = null;
+        file.Save();
+        var text = File.ReadAllText(FilePath);
+        Assert.Contains("<!-- mine -->", text);
+        Assert.Contains("<Mine>1</Mine>", text);
+        Assert.Contains("Remove=\"X\"", text);
+        Assert.DoesNotContain("Label", text);
+        Assert.DoesNotContain("DA_MonoRepoEnabled", text);
+    }
+
+    [Fact]
+    public void Groups_keep_their_order_whatever_comes_first()
+    {
+        var file = LevelFile.Open(FilePath);
+        file.Attach("A", "App");
+        file.Skip("B", false);
+        file.AddSource(Path.Combine(_root, "a"));
+        file.SetPackages([new SourceProject("A", Path.Combine(_root, "a", "A.csproj"), "a", false, null)]);
+        file.Clear = true;
+        file.Save();
+        var text = File.ReadAllText(FilePath);
+        int[] order = [.. new[] { "Clear", "Sources", "Packages", "Skip", "Attach" }.Select(l => text.IndexOf($"Label=\"{l}\"", StringComparison.Ordinal))];
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+    }
+
+    [Fact]
+    public void A_broken_file_is_named()
+    {
+        File.WriteAllText(FilePath, "<Project>");
+        Assert.Contains(FilePath, Assert.Throws<ToolException>(() => LevelFile.Open(FilePath)).Message);
+    }
+
+    [Theory]
+    [InlineData("add --help")]
+    [InlineData("--help")]
+    public async Task Help_is_80_columns_wide_and_no_error(string arguments)
+    {
+        var output = new StringWriter();
+        Assert.Equal(0, await Program.Run(arguments.Split(' '), _root, output, TextWriter.Null));
+        Assert.All(output.ToString().Split('\n'), line => Assert.True(line.TrimEnd().Length <= 80, line));
+    }
+
+    [Theory]
+    [InlineData("nope", "unknown command 'nope'")]
+    [InlineData("add", "add needs a name")]
+    [InlineData("sync x", "sync does not take 'x'")]
+    [InlineData("status --at .", "status has no option '--at'")]
+    [InlineData("attach A", "attach needs --to")]
+    [InlineData("add x --at", "--at needs a value")]
+    [InlineData("add x --at . --global", "exclude each other")]
+    public async Task Wrong_arguments_exit_with_2(string arguments, string message)
+    {
+        var error = new StringWriter();
+        Assert.Equal(2, await Program.Run(arguments.Split(' '), _root, TextWriter.Null, error));
+        Assert.Contains(message, error.ToString());
+    }
+
+    public void Dispose() => Directory.Delete(_root, true);
+}

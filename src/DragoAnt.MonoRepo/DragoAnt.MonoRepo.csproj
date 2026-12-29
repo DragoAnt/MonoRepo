@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>da-monorepo</ToolCommandName>
+    <PackageId>DragoAnt.MonoRepo</PackageId>
+    <AssemblyName>da-monorepo</AssemblyName>
+    <Description>Cross-repository development for .NET, for AI agents and people: switch NuGet PackageReference to a local ProjectReference while a build runs, and debug or test a package from its source without a change in any repository. With an agent skill.</Description>
+    <PackageTags>$(PackageTags);dotnet-tool;ai-agents;agent-skills;monorepo;cross-repository;package-reference;project-reference;packagereference;projectreference;nuget;msbuild;debugging;local-development;worktree</PackageTags>
+    <PackageProjectUrl>https://dragoant.github.io/MonoRepo/</PackageProjectUrl>
+    <DASDK_PackageReadmeSourcePath>$(MSBuildProjectDirectory)/../../README.md</DASDK_PackageReadmeSourcePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DragoAnt.MonoRepo.Tests" />
+    <None Remove="msbuild/**" />
+    <Content Include="msbuild/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
+    <Content Include="../../skills/dragoant-monorepo/SKILL.md" Link="skill/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
+  </ItemGroup>
+
+</Project>

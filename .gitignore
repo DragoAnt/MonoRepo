@@ -1,3 +1,11 @@
 
 # Local AI agent context (never committed)
 /.claude/
+
+bin/
+obj/
+dist/
+site/
+.vs/
+.idea/
+*.user

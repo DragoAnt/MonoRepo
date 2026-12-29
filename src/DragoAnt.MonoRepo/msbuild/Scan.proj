@@ -1,0 +1,24 @@
+<Project>
+  <!-- One MSBuild run describes every project of a checkout: ScanList has their paths, one per line, ScanOut gets a line each. -->
+  <Target Name="Scan">
+    <ReadLinesFromFile File="$(ScanList)">
+      <Output TaskParameter="Lines" ItemName="ScanLine" />
+    </ReadLinesFromFile>
+    <!-- One task returns nothing at all when one project cannot be loaded; the second try, one by one, finds the others. -->
+    <ItemGroup>
+      <ScanTogether Include="@(ScanLine)" Condition="'$(ScanOneByOne)'!='true'" />
+      <ScanAlone Include="@(ScanLine)" Condition="'$(ScanOneByOne)'=='true'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <ScanProperties>DA_MonoRepoEnabled=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)Describe.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)Describe.targets</ScanProperties>
+    </PropertyGroup>
+    <MSBuild Projects="%(ScanAlone.FullPath)" Targets="DA_MonoRepoDescribe" ContinueOnError="true" SkipNonexistentTargets="true" Properties="$(ScanProperties)" Condition="'@(ScanAlone)'!=''">
+      <Output TaskParameter="TargetOutputs" ItemName="Described" />
+    </MSBuild>
+    <MSBuild Projects="@(ScanTogether)" Targets="DA_MonoRepoDescribe" BuildInParallel="true" ContinueOnError="true" SkipNonexistentTargets="true"
+             Properties="$(ScanProperties)" Condition="'@(ScanTogether)'!=''">
+      <Output TaskParameter="TargetOutputs" ItemName="Described" />
+    </MSBuild>
+    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)|%(Frameworks)|%(BuildByFramework)')" Overwrite="true" />
+  </Target>
+</Project>

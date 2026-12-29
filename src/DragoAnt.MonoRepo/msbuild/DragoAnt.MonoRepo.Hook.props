@@ -1,0 +1,11 @@
+<Project>
+  <!-- Written by da-monorepo install, removed by da-monorepo uninstall. Does nothing until DA_MonoRepoEnabled is true. -->
+  <PropertyGroup>
+    <DA_MonoRepoInstalled>__VERSION__</DA_MonoRepoInstalled>
+  </PropertyGroup>
+  <PropertyGroup Condition="!$([System.String]::Copy('$(AfterMicrosoftNETSdkTargets)').Contains('DragoAnt.MonoRepo.targets')) AND Exists('$(MSBuildUserExtensionsPath)/DragoAnt.MonoRepo/DragoAnt.MonoRepo.targets')">
+    <AfterMicrosoftNETSdkTargets>$(AfterMicrosoftNETSdkTargets);$(MSBuildUserExtensionsPath)/DragoAnt.MonoRepo/DragoAnt.MonoRepo.targets</AfterMicrosoftNETSdkTargets>
+    <!-- The build that starts one per target framework does not import the line above. -->
+    <CustomAfterMicrosoftCommonCrossTargetingTargets Condition="'$(CustomAfterMicrosoftCommonCrossTargetingTargets)'==''">$(MSBuildUserExtensionsPath)/DragoAnt.MonoRepo/DragoAnt.MonoRepo.targets</CustomAfterMicrosoftCommonCrossTargetingTargets>
+  </PropertyGroup>
+</Project>

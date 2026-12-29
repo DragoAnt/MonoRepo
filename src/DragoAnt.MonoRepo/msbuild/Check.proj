@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- da-monorepo evaluates this to see whether a .NET SDK still loads the installed switch. -->
+  <PropertyGroup>
+    <TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework>
+  </PropertyGroup>
+</Project>

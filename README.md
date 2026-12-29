@@ -1,2 +1,113 @@
-# MonoRepo
-Cross-repo mono-repo development tool. Swaps NuGet PackageReference with ProjectReference for local development across multiple repos.
+# DragoAnt.MonoRepo
+
+Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
+
+[![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/MonoRepo/ci.yml?branch=main)](https://github.com/DragoAnt/MonoRepo/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/DragoAnt.MonoRepo)](https://www.nuget.org/packages/DragoAnt.MonoRepo)
+[![License](https://img.shields.io/github/license/DragoAnt/MonoRepo)](https://github.com/DragoAnt/MonoRepo/blob/main/LICENSE)
+
+## Give it to your AI agent
+
+An agent that fixes a library often cannot see whether the fix works where the package is used: that takes a publish. With this tool it builds and tests the consumer against the changed source in one command, in your checkouts or in worktrees of its own.
+
+1. Install the tool and its skill, in the open [Agent Skills](https://agentskills.io) format. For Claude Code:
+
+   ```sh
+   dotnet tool install --global DragoAnt.MonoRepo
+   mkdir -p ~/.claude/skills/dragoant-monorepo
+   da-monorepo skill > ~/.claude/skills/dragoant-monorepo/SKILL.md
+   ```
+
+2. Ask for the result, for example: *"Fix the rounding bug in ../Core, and prove it with the tests of this repository."*
+
+- **It leaves your machine alone.** `da-monorepo dotnet` needs no install and changes nothing outside the build.
+- **It can prove what it did.** The build prints each package that was taken from source; `status --json` and fixed exit codes are for programs.
+- **It proves the packages too.** `da-monorepo pack` packs what you changed, tests the consumer with exactly these files and prints the order to push them in.
+- **It cannot leak.** Nothing shows up in `git status`, and packing with local source is refused.
+
+Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.github.io/MonoRepo/how-tos/give-it-to-an-agent/).
+
+## Use it
+
+`Shop` uses the package `Acme.Lib`, and `Acme.Lib` uses the package `Acme.Core`. The three repositories are next to each other, and you want to change `Core` and see it in `Shop`:
+
+```sh
+dotnet tool install --global DragoAnt.MonoRepo
+
+cd Shop
+da-monorepo add ../Core ../Lib
+da-monorepo dotnet build
+```
+
+The build says what it did, for every project in the chain:
+
+```text
+MonoRepo: Shop (net10.0) is built with source projects instead of packages:
+    Acme.Lib -> /src/Lib/Acme.Lib/Acme.Lib.csproj
+MonoRepo: Acme.Lib (net10.0) is built with source projects instead of packages:
+    Acme.Core -> /src/Core/Acme.Core/Acme.Core.csproj
+```
+
+In an interactive terminal the same lines come as the warning `DAMR001`; that is expected. `dotnet build` without the tool uses the packages again.
+
+## Choose how to switch it on
+
+| You want | Do |
+| --- | --- |
+| one command, nothing installed in MSBuild (agents, scripts) | `da-monorepo dotnet build`, `da-monorepo dotnet test`, or any other `dotnet` command |
+| your own `dotnet` commands and your IDE | `da-monorepo install` once per machine and after each update of the tool, then `dotnet build -p:DA_MonoRepoEnabled=true` |
+| it always on in a folder | `da-monorepo install`, then `da-monorepo enable --at <folder>` |
+
+The command line wins over `Directory.Build.props`, and that wins over a folder's file. Without the switch, an installed `da-monorepo` does nothing.
+
+## Choose where it applies
+
+`add` writes `Directory.MonoRepo.props`. It works like `nuget.config`: every such file from a project's folder up counts, and the nearest wins. With `da-monorepo dotnet`, projects of other checkouts follow the file of the folder you are in.
+
+| You want | Do |
+| --- | --- |
+| one repository | `da-monorepo add ../Core`, in the repository |
+| a folder with several repositories or worktrees | `da-monorepo add Core Lib --at .`, in that folder |
+| every repository of the machine | `da-monorepo add /src/Core --global` |
+| a worktree of `Core` here, the global checkout elsewhere | `da-monorepo add ./Core --at .`: another checkout of the same repository replaces the one from above |
+| one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
+| no package from above | `da-monorepo clear` |
+
+The file is local: a new one in a git checkout goes into `.git/info/exclude`, never into a commit. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
+
+## Key features
+
+- **Chains work.** A source project's own package references are switched too, as deep as the chain goes.
+- **Generators and analyzers too.** A source generator, an analyzer with its code fixer, their helper assemblies and their `build` files come from source, so you change one and see the result in the consumer.
+- **No list to maintain.** `add` asks MSBuild which packages a checkout makes; `da-monorepo sync` asks again.
+- **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch. `da-monorepo pack` makes the packages without it.
+- **Old projects keep working.** Where the source has no target framework for a project, that project keeps the package.
+- **It says what it cannot do.** A package with native or content files stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
+- **One command to see it all.** `da-monorepo status` shows what is listed and what is wrong, `--json` adds the file behind each package, and exit codes are fixed.
+
+## An IDE
+
+An IDE needs `da-monorepo install` and a restart. It builds and debugs the source projects without having them in the solution. To see them in the solution as well, `da-monorepo slnx Shop.slnx` writes a second file, `Shop.monorepo.slnx`. Nothing else needs it, and no other command writes one. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
+
+## Documentation
+
+**[dragoant.github.io/MonoRepo](https://dragoant.github.io/MonoRepo/)** has every page, with diagrams and search.
+
+| Page | For |
+| --- | --- |
+| [Quickstart](https://dragoant.github.io/MonoRepo/quickstart/) | the first build against source |
+| [Choose your setup](https://dragoant.github.io/MonoRepo/how-tos/choose-your-setup/) | branch or worktree, command line or IDE, one repository or all |
+| [How it works](https://dragoant.github.io/MonoRepo/concepts/how-it-works/) | what happens in MSBuild, and the limits |
+| [Commands](https://dragoant.github.io/MonoRepo/reference/commands/), [files](https://dragoant.github.io/MonoRepo/reference/files/), [codes](https://dragoant.github.io/MonoRepo/reference/codes/) | the reference |
+| [Compared with other tools](https://dragoant.github.io/MonoRepo/concepts/compare/) | DNT, XRepo, dotnet-slnmerge and others |
+| [Troubleshooting](https://dragoant.github.io/MonoRepo/troubleshooting/) | what you see, why, what to do |
+
+## Questions, ideas and honest criticism
+
+[Open an issue](https://github.com/DragoAnt/MonoRepo/issues), all three are welcome. If something is confusing, slow or just wrong, say it plainly: that is how it gets better. A small repository that shows the problem is worth more than a long description. Want to fix it yourself? Start with [CONTRIBUTING.md](https://github.com/DragoAnt/MonoRepo/blob/main/CONTRIBUTING.md).
+
+It needs the .NET 10 runtime or later and SDK-style projects.
+
+## License
+
+[MIT](https://github.com/DragoAnt/MonoRepo/blob/main/LICENSE)

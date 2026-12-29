@@ -1,0 +1,18 @@
+# Troubleshooting
+
+Start with `da-monorepo status <project>`: it shows the files that count, the packages they list, what this project uses, and the problems. For the reason behind a single build, add `-v:detailed` (`da-monorepo dotnet build -v:detailed`) or write a binary log (`-bl`), and look for `MonoRepo:`: it names the files that were read, what is listed but not referenced, and what stays a package.
+
+| You see | Why | Do |
+| --- | --- | --- |
+| no line `MonoRepo: …` in the build | nothing was switched, or the project was up to date | `da-monorepo status <project>`; build with `--no-incremental` |
+| the package is still used, with a [`DAMR003`](./reference/codes.md#damr003) | another package or project brings it | the command after `Fix:` |
+| [`DAMR002`](./reference/codes.md#damr002) | the restore was made without the switch | build without `--no-restore` |
+| [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | `da-monorepo pack`, or one project with `-p:DA_MonoRepoEnabled=false` |
+| green from source, broken with the packages | a library asks for the old version of another one, or a version was not raised | [`da-monorepo pack`](./how-tos/publish-what-you-tested.md) finds it before you publish |
+| the first library is source, the next one a package | only one repository's `Directory.Build.props` has the switch | `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>` |
+| "keeps packages, because the source has no target framework for it" | the library was built for newer frameworks than this project has | nothing, or add the framework to the library and run `da-monorepo sync` |
+| `NU1201` | the list is older than the target frameworks of the source | `da-monorepo sync` |
+| `NETSDK1045` | the .NET SDK of the consumer does not know a target framework of the source | a newer SDK in the consumer's `global.json` |
+| `NU1108` or `MSB4006` | the projects form a cycle that the packages do not | `da-monorepo skip` one of them |
+| "stays a package" in the output of `add` | it brings more than its assembly | [the limits](./concepts/how-it-works.md#limits); `da-monorepo use <package>` takes it all the same |
+| an IDE does not switch | it needs the installed switch, and a restart | [Use an IDE](./how-tos/use-an-ide.md) |

@@ -1,0 +1,37 @@
+<Project>
+
+  <!-- da-monorepo pack: no source projects, but the packages it has just made, from a folder and with a package cache of their own.
+       The cache of the user stays as it is, and is read for everything else. -->
+  <PropertyGroup>
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(DA_MonoRepoPacked)</RestoreAdditionalProjectSources>
+    <RestorePackagesPath>$(DA_MonoRepoPackedCache)/packages</RestorePackagesPath>
+    <RestoreFallbackFolders Condition="'$(DA_MonoRepoPackedFallback)'!=''">$(RestoreFallbackFolders);$(DA_MonoRepoPackedFallback)</RestoreFallbackFolders>
+    <!-- A committed lock file cannot know packages that are not published. -->
+    <RestoreLockedMode>false</RestoreLockedMode>
+    <NuGetLockFilePath>$(DA_MonoRepoPackedCache)/$(MSBuildProjectName)-$([MSBuild]::StableStringHash('$(MSBuildProjectDirectory)')).lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
+  <!-- Package validation looks for the package it compares with in the first cache only. -->
+  <Target Name="DA_MonoRepoValidationBaseline" BeforeTargets="RunPackageValidation"
+          Condition="'$(PackageValidationBaselineVersion)'!='' AND '$(PackageValidationBaselinePath)'=='' AND '$(DA_MonoRepoPackedFallback)'!=''">
+    <PropertyGroup>
+      <_DA_MonoRepoBaseline>$(PackageValidationBaselineName)</_DA_MonoRepoBaseline>
+      <_DA_MonoRepoBaseline Condition="'$(_DA_MonoRepoBaseline)'==''">$(PackageId)</_DA_MonoRepoBaseline>
+      <_DA_MonoRepoBaseline Condition="'$(_DA_MonoRepoBaseline)'==''">$(AssemblyName)</_DA_MonoRepoBaseline>
+      <_DA_MonoRepoBaseline>$(_DA_MonoRepoBaseline.ToLowerInvariant())</_DA_MonoRepoBaseline>
+      <_DA_MonoRepoBaseline>$(DA_MonoRepoPackedFallback)/$(_DA_MonoRepoBaseline)/$(PackageValidationBaselineVersion.ToLowerInvariant())/$(_DA_MonoRepoBaseline).$(PackageValidationBaselineVersion.ToLowerInvariant()).nupkg</_DA_MonoRepoBaseline>
+      <PackageValidationBaselinePath Condition="Exists('$(_DA_MonoRepoBaseline)')">$(_DA_MonoRepoBaseline)</PackageValidationBaselinePath>
+    </PropertyGroup>
+  </Target>
+
+  <!-- For the consumers only: they still ask for the versions of before. -->
+  <Import Project="$(DA_MonoRepoPackedVersions)" Condition="'$(DA_MonoRepoPackedVersions)'!=''" />
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'!='true'">
+    <PackageReference Update="@(DA_MonoRepoNewVersion)" Version="%(DA_MonoRepoNewVersion.Version)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
+    <PackageVersion Update="@(DA_MonoRepoNewVersion)" Version="%(DA_MonoRepoNewVersion.Version)" />
+    <PackageReference Update="@(DA_MonoRepoNewVersion)" VersionOverride="" />
+  </ItemGroup>
+
+</Project>

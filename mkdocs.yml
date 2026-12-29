@@ -1,0 +1,56 @@
+site_name: da-monorepo
+site_description: Switch NuGet PackageReference to ProjectReference during a build. Cross-repository .NET development for AI agents and people.
+site_url: https://dragoant.github.io/MonoRepo/
+repo_url: https://github.com/DragoAnt/MonoRepo
+edit_uri: edit/main/docs/
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.top
+    - content.code.copy
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: README.md
+  - Quickstart: quickstart.md
+  - How-tos:
+      - how-tos/choose-your-setup.md
+      - how-tos/work-in-your-checkouts.md
+      - how-tos/work-in-worktrees.md
+      - how-tos/use-one-list-everywhere.md
+      - how-tos/use-an-ide.md
+      - how-tos/publish-what-you-tested.md
+      - how-tos/give-it-to-an-agent.md
+  - Concepts:
+      - concepts/how-it-works.md
+      - concepts/compare.md
+  - Reference:
+      - reference/commands.md
+      - reference/files.md
+      - reference/codes.md
+  - Troubleshooting: troubleshooting.md
