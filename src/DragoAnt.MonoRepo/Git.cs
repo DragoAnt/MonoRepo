@@ -31,6 +31,14 @@ internal static class Git
         return true;
     }
 
+    /// <summary>Creates a folder for local files that hides itself: its .gitignore ignores everything, the .gitignore too.</summary>
+    public static void HiddenFolder(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var ignore = Path.Combine(directory, ".gitignore");
+        if (!File.Exists(ignore)) File.WriteAllText(ignore, "# Local files of da-monorepo\n*\n");
+    }
+
     static string? Ask(string directory, params string[] arguments)
     {
         try

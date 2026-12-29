@@ -11,4 +11,4 @@ First version.
 - A project keeps the package where the source has no target framework for it.
 - `da-monorepo pack`: packs the listed packages that a consumer uses, tests the consumer with exactly these files, and prints the order to push them in.
 - `status`, with `--json`.
-- `slnx`: a second solution with the source projects. Opened in an IDE or built, it takes the source; the original one keeps the packages.
+- `slnx`: a second solution with the source projects, in the folder `.monorepo`, which git does not see. Opened in an IDE or built, it takes the source; the original one keeps the packages.

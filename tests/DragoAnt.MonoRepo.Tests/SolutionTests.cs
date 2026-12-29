@@ -21,14 +21,21 @@ public sealed class SolutionTests(Feed feed)
     {
         using var w = new Workspace(feed);
         w.WriteApp();
-        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Write("app/App.slnx", "<Solution><Folder Name=\"/docs/\"><File Path=\"readme.md\" /></Folder><Project Path=\"App/App.csproj\" /></Solution>");
         w.Tool("app", "add", "../core", "../lib", "--at", ".");
-        Assert.False(File.Exists(w.At("app/App.monorepo.slnx")));
+        Assert.False(File.Exists(w.At("app/.monorepo/App.monorepo.slnx")));
         w.Tool("app", "slnx", "App.slnx");
-        Assert.Equal("<Solution><Project Path=\"App/App.csproj\" /></Solution>", w.Read("app/App.slnx"));
-        var solution = w.Read("app/App.monorepo.slnx");
-        Assert.Contains("../core/Acme.Core/Acme.Core.csproj", solution);
-        w.Tool("app", "dotnet", "build", "App.monorepo.slnx");
+        Assert.Equal("<Solution><Folder Name=\"/docs/\"><File Path=\"readme.md\" /></Folder><Project Path=\"App/App.csproj\" /></Solution>", w.Read("app/App.slnx"));
+        var solution = w.Read("app/.monorepo/App.monorepo.slnx");
+        Assert.Contains("../../core/Acme.Core/Acme.Core.csproj", solution);
+        Assert.Contains("../App/App.csproj", solution);
+        Assert.Contains("../readme.md", solution);
+        Assert.Contains("Folder Name=\"/.monorepo/", solution);
+        // One solution in the folder: a plain dotnet build still knows what to take. Git sees none of it.
+        w.Dotnet("app", "build");
+        w.Git("app", "init", "-q");
+        Assert.DoesNotContain(".monorepo", w.Git("app", "status", "--porcelain", "--untracked-files=all"));
+        w.Tool("app", "dotnet", "build", ".monorepo/App.monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp());
     }
 
@@ -43,17 +50,17 @@ public sealed class SolutionTests(Feed feed)
         w.Tool("app", "slnx", "App.slnx");
 
         // Lib is outside of the folder with the list, and its reference to Core is switched too.
-        w.Dotnet("app", "build", "App.monorepo.slnx");
+        w.Dotnet("app", "build", ".monorepo/App.monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp());
 
         w.Dotnet("app", "build", "App.slnx");
         Assert.Equal("lib-package+core-package", w.RunApp());
 
-        w.Dotnet("app", "build", "App.monorepo.slnx");
+        w.Dotnet("app", "build", ".monorepo/App.monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp());
 
         // The command line has the last word.
-        w.Dotnet("app", "build", "App.monorepo.slnx", "-p:DA_MonoRepoEnabled=false");
+        w.Dotnet("app", "build", ".monorepo/App.monorepo.slnx", "-p:DA_MonoRepoEnabled=false");
         Assert.Equal("lib-package+core-package", w.RunApp());
     }
 }
