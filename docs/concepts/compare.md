@@ -25,6 +25,29 @@ As read on 29 December 2026, from each project's own page and source:
 | [ReferenceSwitcher](https://github.com/tombiddulph/ReferenceSwitcher) | Rider plugin, one reference at a time | csproj | MIT |
 | [FlexRef](https://github.com/mlidbom/Compze.Build.FlexRef) | a pair of references; the open solution decides. Archived | csproj, props | Apache-2.0 |
 
+## What people ask of such tools
+
+Taken from the issues of the tools above, open or closed, with what da-monorepo does:
+
+| The question | Asked in | Here |
+| --- | --- | --- |
+| Keep `PrivateAssets`, `Aliases` and conditions of the reference | [DNT 70](https://github.com/RicoSuter/DNT/issues/70), [DNT 127](https://github.com/RicoSuter/DNT/issues/127) | the reference is not rewritten, so nothing is lost |
+| The packages use each other | [DNT 142](https://github.com/RicoSuter/DNT/issues/142) | the whole chain is switched |
+| The reference is in an imported file | [DNT 107](https://github.com/RicoSuter/DNT/issues/107) | switched; MSBuild has read every import by then |
+| The package name has another letter case | [DNT 175](https://github.com/RicoSuter/DNT/issues/175) | switched |
+| No solution, only projects | [DNT 81](https://github.com/RicoSuter/DNT/issues/81), [DNT 115](https://github.com/RicoSuter/DNT/issues/115) | a solution is never needed |
+| It breaks with a new Visual Studio | [DNT 178](https://github.com/RicoSuter/DNT/issues/178), [DNT 136](https://github.com/RicoSuter/DNT/issues/136) | it runs in the .NET SDK of your build; every SDK from 10 on is tested |
+| Changed white space and line ends in the csproj | [DNT 166](https://github.com/RicoSuter/DNT/issues/166) | no file is written |
+| Leave some packages out | [DNT 135](https://github.com/RicoSuter/DNT/issues/135) | `da-monorepo skip` |
+| Per project instead of per machine | [NuLink 8](https://github.com/nwheels-io/NuLink/issues/8) | a list per folder, or one for the machine |
+| A version that is not published yet | [NuLink 12](https://github.com/nwheels-io/NuLink/issues/12) | the version is not looked up |
+| Release instead of Debug | [NuLink 5](https://github.com/nwheels-io/NuLink/issues/5) | the source is built in your configuration |
+| Central package management | [slnmerge 26](https://gitlab.com/dotnet-slnmerge/dotnet-slnmerge/-/issues/26) | tested, also when only one side uses it |
+| "Could not load file or assembly" after the switch | [slnmerge 20](https://gitlab.com/dotnet-slnmerge/dotnet-slnmerge/-/issues/20), [XRepo 9](https://github.com/andyalm/xrepo/issues/9) | the source gets an assembly version that is high enough |
+| Parallel builds fail on locked files | [XRepo 5](https://github.com/andyalm/xrepo/issues/5) | one build graph, so MSBuild orders it |
+| Content files that a package copies to the output | [slnmerge 25](https://gitlab.com/dotnet-slnmerge/dotnet-slnmerge/-/issues/25) | stays a package, and says why |
+| `GeneratePathProperty` | [DNT 128](https://github.com/RicoSuter/DNT/issues/128) | not supported: there is no package folder |
+
 ## Choose another one when
 
 - **you want to see the change in the csproj**, or commit it: DNT.
