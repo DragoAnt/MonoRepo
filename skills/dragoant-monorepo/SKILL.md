@@ -84,7 +84,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 
 ## Leave it as it was
 
-`da-monorepo remove <checkout>` takes a checkout out. `Directory.MonoRepo.props` is local: never commit it, never edit the group `Packages` by hand.
+`da-monorepo remove <checkout>` takes a checkout out. The folder `.monorepo` is local: never commit it, and never edit the group `Packages` of its list by hand. For a clean checkout use `git clean -fdx -e .monorepo`.
 
 ## More
 

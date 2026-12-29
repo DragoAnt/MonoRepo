@@ -104,9 +104,15 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
 
     void Prepare(string? folder)
     {
-        _folder = Path.GetFullPath(folder ?? IdeSolution.Folder, current);
-        if (folder == null) Git.HiddenFolder(_folder);
-        else Directory.CreateDirectory(_folder);
+        if (folder == null)
+        {
+            // Beside the list that names the checkouts.
+            var local = LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(list)! : Path.Combine(current, LevelFile.LocalFolder);
+            Git.HiddenFolder(local);
+            _folder = Path.Combine(local, "packages");
+        }
+        else _folder = Path.GetFullPath(folder, current);
+        Directory.CreateDirectory(_folder);
         var old = Directory.GetFiles(_folder, "*.*nupkg");
         if (folder != null && old.Length > 0) throw new ToolException($"{_folder} has packages already. Name an empty folder, so that what is pushed is what was tested");
         foreach (var file in old) File.Delete(file);

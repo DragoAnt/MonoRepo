@@ -55,8 +55,9 @@ Publish:
            builds and tests the consumer with exactly these files, and prints
            the order to push them in. A consumer is a solution or a project;
            default: the one of this folder. It raises no version and pushes
-           nothing. -o names the folder; default: .monorepo. --version says
-           what a checkout will be released as, where a tag decides that.
+           nothing. -o names the folder; default: .monorepo/packages.
+           --version says what a checkout will be released as, where a tag
+           decides that.
 
 See:
   status   shows what is listed, by which file, and what is wrong. With a
@@ -66,10 +67,10 @@ See:
            the original one from packages.
   skill    prints the instructions for an AI agent.
 
-Files work like nuget.config: every Directory.MonoRepo.props from a project's
-folder up counts, the nearest wins, and the global one (~/.dragoant/) comes
-first. --at names the folder; default: the root of the current git checkout.
-Git does not see a new file, nor the folder .monorepo.
+Everything local is in one folder, .monorepo, which hides itself from git. The
+list in it works like nuget.config: every .monorepo from a project's folder up
+counts, the nearest wins, and the global list (~/.dragoant/) comes first. --at
+names the folder it is in; default: the root of the current git checkout.
 
 Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
 dotnet returns the exit code of dotnet.

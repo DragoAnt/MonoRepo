@@ -6,15 +6,13 @@ namespace DragoAnt.MonoRepo;
 /// <summary>A second solution for an IDE: the original one plus the source projects. The original file is not touched.</summary>
 internal static class IdeSolution
 {
-    /// <summary>For local files. Beside the original solution, a plain dotnet build would find two and take none.</summary>
-    public const string Folder = ".monorepo";
-
     public static async Task<(string Path, int Added)> Write(string solution, IEnumerable<PoolPackage> packages)
     {
         solution = Path.GetFullPath(solution);
         var model = await Open(solution);
         var directory = Path.GetDirectoryName(solution)!;
-        var target = Path.Combine(directory, Folder, Path.GetFileNameWithoutExtension(solution) + ".monorepo.slnx");
+        // Beside the original solution, a plain dotnet build would find two and take none.
+        var target = Path.Combine(directory, LevelFile.LocalFolder, Path.GetFileNameWithoutExtension(solution) + ".monorepo.slnx");
         // Every path in the solution is relative to its folder, which is another one now.
         string Moved(string path) => Paths.Relative(Path.GetDirectoryName(target)!, Path.GetFullPath(path.Replace('\\', '/'), directory));
         foreach (var project in model.SolutionProjects) project.FilePath = Moved(project.FilePath);
@@ -28,7 +26,7 @@ internal static class IdeSolution
         var added = 0;
         foreach (var package in packages.Where(p => p.Keep.Length == 0 && File.Exists(p.Project) && !known.Any(k => Paths.Same(k, p.Project))))
         {
-            var folder = $"/{Folder}/{(package.Source.Length > 0 ? package.Source : "other")}/";
+            var folder = $"/{LevelFile.LocalFolder}/{(package.Source.Length > 0 ? package.Source : "other")}/";
             model.AddProject(Moved(package.Project), null, model.FindFolder(folder) ?? model.AddFolder(folder));
             added++;
         }

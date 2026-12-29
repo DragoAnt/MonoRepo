@@ -2,10 +2,12 @@ using System.Xml.Linq;
 
 namespace DragoAnt.MonoRepo;
 
-/// <summary>One Directory.MonoRepo.props. The tool owns the labelled groups; everything else in the file is the reader's.</summary>
+/// <summary>One .monorepo/Directory.MonoRepo.props, or the global one. The tool owns the labelled groups; everything else in the file is the reader's.</summary>
 internal sealed class LevelFile
 {
     public const string FileName = "Directory.MonoRepo.props";
+    /// <summary>For everything local of a folder: the list, the second solution, packages. It hides itself from git.</summary>
+    public const string LocalFolder = ".monorepo";
     const string Package = "DA_MonoRepoPackage";
     const string Switch = "DA_MonoRepoEnabled";
     static readonly string[] GroupOrder = ["Clear", "Sources", "Packages", "Use", "Skip", "Attach"];
@@ -16,6 +18,8 @@ internal sealed class LevelFile
 
     public string Path { get; }
     public string Directory => System.IO.Path.GetDirectoryName(Path)!;
+    /// <summary>The folder whose projects the file serves.</summary>
+    public string Level => Paths.Same(Path, GlobalPath) ? Directory : System.IO.Path.GetDirectoryName(Directory)!;
     XElement Root => _document.Root!;
 
     public static string GlobalPath =>
@@ -27,9 +31,12 @@ internal sealed class LevelFile
     public static string? Nearest(string directory)
     {
         for (var at = new DirectoryInfo(directory); at != null; at = at.Parent)
-            if (File.Exists(System.IO.Path.Combine(at.FullName, FileName))) return System.IO.Path.Combine(at.FullName, FileName);
+            if (File.Exists(Of(at.FullName))) return Of(at.FullName);
         return null;
     }
+
+    /// <summary>Where the file of a folder is.</summary>
+    public static string Of(string level) => System.IO.Path.Combine(level, LocalFolder, FileName);
 
     public static LevelFile Open(string path)
     {
@@ -46,15 +53,16 @@ internal sealed class LevelFile
         if (!Paths.Same(path, GlobalPath))
         {
             root.Add(new XElement("PropertyGroup", new XAttribute("Label", "Above"),
-                new XElement("_DA_MonoRepoAbove", $"$([MSBuild]::GetPathOfFileAbove('{FileName}', '$(MSBuildThisFileDirectory)../'))")));
-            root.Add(new XElement("Import", new XAttribute("Project", "$(_DA_MonoRepoAbove)"), new XAttribute("Condition", "'$(_DA_MonoRepoAbove)'!=''")));
+                new XElement("_DA_MonoRepoAbove", $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))")));
+            root.Add(new XElement("Import", new XAttribute("Project", $"$(_DA_MonoRepoAbove)/{LocalFolder}/{FileName}"), new XAttribute("Condition", "'$(_DA_MonoRepoAbove)'!=''")));
         }
         return new LevelFile(path, new XDocument(root));
     }
 
     public void Save()
     {
-        System.IO.Directory.CreateDirectory(Directory);
+        if (Paths.Same(Path, GlobalPath)) System.IO.Directory.CreateDirectory(Directory);
+        else Git.HiddenFolder(Directory);
         foreach (var empty in Root.Elements("ItemGroup").Where(g => g.Attribute("Label") != null && !g.HasElements).ToList()) empty.Remove();
         // A > needs no escape in an attribute, and people read these lines.
         File.WriteAllText(Path, _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);

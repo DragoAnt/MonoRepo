@@ -9,7 +9,7 @@ da-monorepo pack
 
 ```mermaid
 flowchart LR
-    S["Core and Lib<br/>from source"] -->|pack, lowest first| P["Acme.Core 1.0.1<br/>Acme.Lib 1.0.1<br/>in .monorepo/"]
+    S["Core and Lib<br/>from source"] -->|pack, lowest first| P["Acme.Core 1.0.1<br/>Acme.Lib 1.0.1<br/>in .monorepo/packages/"]
     P -->|build and test| T["Shop<br/>with these files"]
     T -->|green| O["the order<br/>to push them in"]
 ```
@@ -23,7 +23,7 @@ Acme.Core 1.0.1 packed
 Acme.Lib 1.0.1 packed
 Building Shop.slnx with the packages
 ...
-Push in this order, from C:\src\Shop\.monorepo
+Push in this order, from C:\src\Shop\.monorepo\packages
   Acme.Core.1.0.1.nupkg
   Acme.Lib.1.0.1.nupkg
 Then ask for them in the consumers: Acme.Core 1.0.1, Acme.Lib 1.0.1
@@ -48,7 +48,7 @@ Name solutions or projects. The packages are made once, and every consumer is te
 da-monorepo pack ../Shop/Shop.slnx ../Billing/Billing.slnx -o ../packages
 ```
 
-`-o` names an empty folder. Without it the files are in `.monorepo` of the current folder, and git does not see it.
+`-o` names an empty folder. Without it the files are in `.monorepo/packages`, beside the list, and git does not see them.
 
 ## When every repository releases through its own CI
 
@@ -63,5 +63,5 @@ The CI packs again, so its files have the same code and versions, but not the sa
 ## What it does not do
 
 - **It pushes nothing and raises no version.** Your release does that.
-- **It does not touch your package cache.** The new packages are unpacked in `.monorepo/cache`, and everything else is read from your cache. After it, an IDE or a `--no-restore` build needs one ordinary restore.
+- **It does not touch your package cache.** The new packages are unpacked in `.monorepo/packages/cache`, and everything else is read from your cache. After it, an IDE or a `--no-restore` build needs one ordinary restore.
 - **Package source mapping:** a `nuget.config` that allows a package from one source only refuses the new file, with `NU1100` or `NU1102`. Add the folder as a source there with a pattern for your packages, for the time of the test.

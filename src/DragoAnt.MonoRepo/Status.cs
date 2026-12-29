@@ -77,7 +77,7 @@ internal sealed class Status(string current, TextWriter output)
     static List<LevelFile> Files(string directory)
     {
         var files = new List<LevelFile>();
-        for (var at = LevelFile.Nearest(directory); at != null; at = files[0].ReadsAbove && Path.GetDirectoryName(files[0].Directory) is { } parent ? LevelFile.Nearest(parent) : null)
+        for (var at = LevelFile.Nearest(directory); at != null; at = files[0].ReadsAbove && Path.GetDirectoryName(files[0].Level) is { } parent ? LevelFile.Nearest(parent) : null)
             files.Insert(0, LevelFile.Open(at));
         if (File.Exists(LevelFile.GlobalPath)) files.Insert(0, LevelFile.Open(LevelFile.GlobalPath));
         return files;
