@@ -4,19 +4,42 @@ You have the repositories side by side, each on the branch you work on. The buil
 
 ```mermaid
 flowchart LR
-    F["Shop/.monorepo/Directory.MonoRepo.props<br/>lists ../Lib and ../Core"] -.-> S
+    F["/src/.monorepo/Directory.MonoRepo.props<br/>lists Core and Lib"] -.-> S
+    F -.-> L
     S["Shop<br/>your branch"] -->|project| L["Lib<br/>your branch"] -->|project| C["Core<br/>your branch"]
 ```
 
-## Build one repository against the others
+## One list above the repositories
+
+Put the list into the folder that holds the repositories. Every one of them finds it, as with a `nuget.config`:
 
 ```sh
+cd /src
+da-monorepo add Core Lib --at .
+
 cd Shop
-da-monorepo add ../Core ../Lib
 da-monorepo dotnet build
 ```
 
-List every checkout of the chain. The list lands in the folder `.monorepo` in the root of `Shop`, and git does not see it.
+```text
+/src/
+  .monorepo/Directory.MonoRepo.props    the list
+  Core/   Lib/   Shop/   Billing/       nothing new in them
+```
+
+List every checkout of the chain, once. `Billing` uses the same list without another command, and no clean-up of a repository deletes it.
+
+## Something else in one repository
+
+A repository can have a list of its own. The upper one is read first, and the nearer one changes it:
+
+| You want, only in `Shop` | Do, in `Shop` |
+| --- | --- |
+| `Core` as a package, the rest from source | `da-monorepo skip Acme.Core` |
+| one more checkout | `da-monorepo add ../Tax` |
+| nothing from above | `da-monorepo clear` |
+
+When the repositories are not side by side, a list in `Shop` alone does it too: `da-monorepo add /elsewhere/Core`. For all repositories of the machine: [Use one list everywhere](./use-one-list-everywhere.md).
 
 ## Build a solution
 
@@ -29,12 +52,13 @@ da-monorepo dotnet test --solution Shop.slnx
 
 ## Change what is listed
 
-| You want | Do |
+| You want | Do, in the folder with the list |
 | --- | --- |
-| a project was added, renamed or moved in `Core` | `da-monorepo sync` |
-| one package from the feed after all | `da-monorepo skip Acme.Core` |
-| a checkout out of the list | `da-monorepo remove ../Core` |
-| to see what counts | `da-monorepo status`, or `da-monorepo status Shop/Shop.csproj` |
+| a project was added, renamed or moved in `Core` | `da-monorepo sync --at .` |
+| one package from the feed after all | `da-monorepo skip Acme.Core --at .` |
+| a checkout out of the list | `da-monorepo remove Core --at .` |
+
+`da-monorepo status`, in any repository, shows which lists count there and in which order.
 
 ## Before you push
 

@@ -46,5 +46,5 @@ src/
 
 ## Next
 
-- Several libraries in a row: list them all, `da-monorepo add ../Core ../Lib`.
+- Several repositories side by side: one list above them serves all, `da-monorepo add Core Lib --at .` in `src` ([how](./how-tos/work-in-your-checkouts.md)).
 - Another way to work: [Choose your setup](./how-tos/choose-your-setup.md).

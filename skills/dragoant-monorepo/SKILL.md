@@ -10,17 +10,19 @@ description: Build and debug .NET repositories against each other's source with 
 ## Before you start
 
 1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo`.
-2. `da-monorepo status --json` in the repository. `packages` lists what is switched already and by which `file`; `problems` must be empty.
+2. `da-monorepo status --json` in the repository. `packages` lists what is switched already and by which `file`; `problems` must be empty. When a list above the repository, or the global one, has the library already, add nothing: build.
 
 ## Do it
 
 ```sh
+cd <the folder above the repositories, or the task folder with the worktrees>
+da-monorepo add <checkout of a library>... --at .   # once; every checkout of the chain
 cd <the repository that uses the package>
-da-monorepo add <checkout of the library>...    # once; add every checkout of the chain
-da-monorepo dotnet build                        # or test, run, any dotnet command
+da-monorepo dotnet build                            # or test, run, any dotnet command
 ```
 
-- Use `da-monorepo dotnet …` for every command, from the folder you ran `add` in or below. It needs no `install`, and it switches the whole chain.
+- One list, in `.monorepo` of that folder, serves every repository below it.
+- Use `da-monorepo dotnet …` for every command, in the folder of the list or below. It needs no `install`, and it switches the whole chain.
 - **Prove it.** The output of `da-monorepo dotnet build` has a line `MonoRepo: <project> … is built with source projects` with your package under it. No line: nothing was switched, or the project was up to date. `dotnet run`, `dotnet test` and `-v q` print no such line; there, read `da-monorepo status <csproj>`.
 - After a project was added, renamed or moved in a checkout: `da-monorepo sync`.
 - **Before a release**, or when the user asks whether the packages work: `da-monorepo pack` (below).
@@ -32,11 +34,14 @@ The build takes what is on the disk in the listed folder: the checked-out branch
 
 | Situation | Do |
 | --- | --- |
-| **the user's checkouts**, side by side, on the branches they have open | `cd <consumer>`, `da-monorepo add <checkout>...`, `da-monorepo dotnet build` |
-| **a task folder with worktrees** | `cd <task folder>`, `da-monorepo add <worktree>... --at .`, `da-monorepo dotnet build <consumer>` |
+| **the user's checkouts**, side by side, on the branches they have open | `cd <folder above them>`, `da-monorepo add <checkout>... --at .`, then `da-monorepo dotnet build` in the consumer |
+| **a task folder with worktrees** | the same in the task folder: `da-monorepo add <worktree>... --at .` |
+| the repositories are in different places | `cd <consumer>`, `da-monorepo add <checkout>...`: a list in this repository only |
+| every repository of the machine | only when the user asks: `da-monorepo add <checkout> --global`. It is stored in `~/.dragoant/Directory.MonoRepo.props` and read first everywhere |
+| one repository needs something else than the list above it | in that repository: `skip`, `add` or `clear`; the nearer list wins |
 | worktrees, and the user has a global list | the same; the worktree replaces the checkout of the same repository, the rest of the list still counts |
 | worktrees that must not see the global list | `da-monorepo clear --at .` in the task folder first |
-| one package must stay a package | `da-monorepo skip <package>`, with the same `--at` |
+| one package must stay a package for all of them | `da-monorepo skip <package>`, with the same `--at` |
 
 Never change the branch of the user's checkout to test something: add a worktree.
 

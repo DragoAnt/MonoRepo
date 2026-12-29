@@ -13,6 +13,10 @@ flowchart TB
 da-monorepo add /src/Core --global
 ```
 
+It is stored in your user folder: `~/.dragoant/Directory.MonoRepo.props`, on Windows `C:\Users\<you>\.dragoant\Directory.MonoRepo.props`. The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place.
+
+When all repositories are below one folder, a [list in that folder](./work-in-your-checkouts.md#one-list-above-the-repositories) is enough.
+
 Then, in any repository:
 
 ```sh

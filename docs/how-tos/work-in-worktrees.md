@@ -1,6 +1,6 @@
 # Work in worktrees
 
-A task folder has its own copy of each repository the task changes. Your normal checkouts stay as they are, and two tasks do not disturb each other.
+A task folder has its own copy of each repository the task changes, and one list above them: the same as [one list above your checkouts](./work-in-your-checkouts.md#one-list-above-the-repositories), for one task. Your normal checkouts stay as they are, and two tasks do not disturb each other.
 
 ```mermaid
 flowchart TB
@@ -26,7 +26,7 @@ da-monorepo dotnet build Shop
 
 `Lib` stands between `Shop` and `Core`, and the task does not change it. It has to come from source too, or it brings the package of `Core`. List your normal checkout of it, once for the machine: `da-monorepo add /src/Lib --global`, or only here: `da-monorepo add /src/Lib --at .`.
 
-`--at .` puts the file into the task folder, above all of its worktrees. So each of them follows it, also with a plain `dotnet build` once the tool is [installed](./use-an-ide.md).
+`--at .` puts the list into the task folder, above all of its worktrees. So each of them follows it, whichever you build, also with a plain `dotnet build` once the tool is [installed](./use-an-ide.md).
 
 **One repository is one source.** The tool knows a repository by owner and name in its `origin`. The worktree of `Core` replaces the global checkout of `Core` as a whole, whatever its folder is called.
 

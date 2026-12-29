@@ -6,7 +6,7 @@ Answer three questions: where the source is, who builds, and for which repositor
 flowchart TD
     A{Where do you change<br/>the library?} -->|in the branch I have open| B{For which<br/>repositories?}
     A -->|in a worktree for a task| W[Work in worktrees]
-    B -->|this one, or a few| C[Work in your checkouts]
+    B -->|the ones in one folder| C["Work in your checkouts<br/>one list above them"]
     B -->|every one on this machine| G[Use one list everywhere]
     C --> D{Who builds?}
     W --> D
@@ -20,11 +20,11 @@ flowchart TD
 
 | | Command line | IDE, with the source projects | IDE, your solution |
 | --- | --- | --- | --- |
-| **Your checkouts** | `add ../Core`, `dotnet build` | and `install`, `slnx Shop.slnx` | and `install`, `enable --at ..` |
+| **Your checkouts** | `add Core Lib --at .` in the folder above them | and `install`, `slnx Shop/Shop.slnx` | and `install`, `enable --at .` |
 | **Worktrees** | `add Core --at .` in the task folder | and `install`, `slnx Shop/Shop.slnx` | and `install`, `enable --at .` |
 | **Everywhere** | `add /src/Core --global` | and `install`, `slnx Shop.slnx` | and `install`, `enable --global` |
 
-An IDE cell adds to the command line one. With `slnx` the solution you open decides, so it is the one to start with. Each command has `da-monorepo` in front. The pages:
+The command line is always `da-monorepo dotnet build` after that. An IDE cell adds to the command line one. With `slnx` the solution you open decides, so it is the one to start with. Each command has `da-monorepo` in front. The pages:
 
 - [Work in your checkouts](./work-in-your-checkouts.md)
 - [Work in worktrees](./work-in-worktrees.md)

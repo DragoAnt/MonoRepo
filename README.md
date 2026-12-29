@@ -34,8 +34,8 @@ Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.
 ```sh
 dotnet tool install --global DragoAnt.MonoRepo
 
+da-monorepo add Core Lib --at .      # in the folder above the three
 cd Shop
-da-monorepo add ../Core ../Lib
 da-monorepo dotnet build
 ```
 
@@ -66,14 +66,14 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 
 | You want | Do |
 | --- | --- |
-| one repository | `da-monorepo add ../Core`, in the repository |
-| a folder with several repositories or worktrees | `da-monorepo add Core Lib --at .`, in that folder |
-| every repository of the machine | `da-monorepo add /src/Core --global` |
+| the repositories in one folder, or the worktrees of a task | `da-monorepo add Core Lib --at .`, in that folder |
+| only one repository | `da-monorepo add ../Core`, in the repository |
+| every repository of the machine | `da-monorepo add /src/Core --global`, stored in `~/.dragoant` |
 | a worktree of `Core` here, the global checkout elsewhere | `da-monorepo add ./Core --at .`: another checkout of the same repository replaces the one from above |
 | one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
 | no package from above | `da-monorepo clear` |
 
-A repository gets one new folder, `.monorepo`, for the list, the second solution and packed packages. It is local: a `.gitignore` inside hides the folder and itself, so your own `.gitignore` stays as it is. Delete the folder, and everything is as before. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
+A folder with a list gets one new folder, `.monorepo`, for the list, the second solution and packed packages. It is local: a `.gitignore` inside hides the folder and itself, so your own `.gitignore` stays as it is. Delete the folder, and everything is as before. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
 
 ## Key features
 
