@@ -1,4 +1,4 @@
-# Files and folders
+# Files
 
 `Directory.MonoRepo.props` lists packages and the projects that make them. `da-monorepo` writes it, MSBuild reads it.
 
@@ -16,17 +16,12 @@ A command changes one file: the one in the folder after `--at`, the global one w
 - `da-monorepo dotnet` gives such a project the file of the folder you run it in. A project below that folder still finds a nearer file of its own.
 - For a plain `dotnet build` or an IDE, put the file in a folder above all of them (`--at ..`), or use the global one. `add` prints a note when a checkout is outside the file's folder.
 
-## Worktrees
-
-A folder per task, with a worktree of each repository the task changes:
-
-```sh
-cd /work/task-15          # has the worktrees Shop and Core
-da-monorepo add Core --at .
-da-monorepo dotnet build Shop
+```mermaid
+flowchart TB
+    G["global file"] --> R["/src/Directory.MonoRepo.props"] --> S["/src/Shop/Directory.MonoRepo.props"] --> P["Shop.csproj<br/>the last one wins"]
 ```
 
-`Core` comes from the worktree. What the global file lists besides `Core` still counts. The same repository is recognised by owner and name in the address of its `origin`, so all packages of the other checkout are replaced, also when the folder has another name. To use the packages of the task's folder alone: `da-monorepo clear --at .`.
+An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
 
 ## The format
 
@@ -63,4 +58,4 @@ It is an ordinary MSBuild file. The tool changes the labelled groups and the swi
 | `DA_MonoRepoEnabled` | `true` switches; `false` also skips reading the files |
 | `DA_MonoRepoFile` | the file for projects outside its folder; projects below it use the nearest one. `da-monorepo dotnet` sets it |
 | `DA_MonoRepoGlobalFile` | another place for the global file; as an environment variable, the tool reads it too |
-| `DA_MonoRepoAssemblyVersion` | `keep` leaves the assembly version of source projects alone ([why it changes](./how-it-works.md#what-changes-in-a-build)) |
+| `DA_MonoRepoAssemblyVersion` | `keep` leaves the assembly version of source projects alone ([why it changes](../concepts/how-it-works.md#what-changes-in-a-build)) |

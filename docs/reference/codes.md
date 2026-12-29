@@ -1,4 +1,4 @@
-# Code reference
+# Codes
 
 Every warning and error of `da-monorepo` in a build. `DAMR002` to `DAMR004` are one line: what is wrong, `Fix:` the change to make, `Or:` an alternative, how to silence it, and the address of its section here.
 

@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <_DA_MonoRepoDocs>https://github.com/DragoAnt/MonoRepo/blob/main/docs/codes.md</_DA_MonoRepoDocs>
+    <_DA_MonoRepoDocs>https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md</_DA_MonoRepoDocs>
     <!-- PackageAsProj, the predecessor in older kits, would take the switch for a restore that is missing. -->
     <PackageAsProj_SkipChecks>True</PackageAsProj_SkipChecks>
     <!-- The committed lock file stays as it is: this build's graph has projects where it lists packages. -->

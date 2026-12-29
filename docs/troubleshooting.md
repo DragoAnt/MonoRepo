@@ -1,0 +1,16 @@
+# Troubleshooting
+
+Start with `da-monorepo status <project>`: it shows the files that count, the packages they list, what this project uses, and the problems.
+
+| You see | Why | Do |
+| --- | --- | --- |
+| no line `MonoRepo: …` in the build | nothing was switched, or the project was up to date | `da-monorepo status <project>`; build with `--no-incremental` |
+| the package is still used, with a [`DAMR003`](./reference/codes.md#damr003) | another package or project brings it | the command after `Fix:` |
+| [`DAMR002`](./reference/codes.md#damr002) | the restore was made without the switch | build without `--no-restore` |
+| [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | pack with `-p:DA_MonoRepoEnabled=false` |
+| the first library is source, the next one a package | only one repository's `Directory.Build.props` has the switch | `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>` |
+| `NU1201` | the source does not have the target framework of the consumer | build the library for it, or `da-monorepo skip` it |
+| `NETSDK1045` | the .NET SDK of the consumer does not know a target framework of the source | a newer SDK in the consumer's `global.json` |
+| `NU1108` or `MSB4006` | the projects form a cycle that the packages do not | `da-monorepo skip` one of them |
+| "stays a package" in the output of `add` | it brings more than its assembly | [the limits](./concepts/how-it-works.md#limits); `da-monorepo use <package>` takes it all the same |
+| an IDE does not switch | it needs the installed switch, and a restart | [Use an IDE](./how-tos/use-an-ide.md) |

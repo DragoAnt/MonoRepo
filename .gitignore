@@ -5,6 +5,7 @@
 bin/
 obj/
 dist/
+site/
 .vs/
 .idea/
 *.user

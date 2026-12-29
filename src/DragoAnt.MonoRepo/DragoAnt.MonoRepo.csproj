@@ -1,28 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RollForward>Major</RollForward>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>da-monorepo</ToolCommandName>
     <PackageId>DragoAnt.MonoRepo</PackageId>
     <AssemblyName>da-monorepo</AssemblyName>
-    <RootNamespace>DragoAnt.MonoRepo</RootNamespace>
-    <Version Condition="'$(Version)'==''">0.1.0-local</Version>
-    <Authors>DragoAnt</Authors>
     <Description>da-monorepo: builds .NET repositories against each other's source. Package references become project references on the fly, without a change in any repository.</Description>
-    <PackageTags>msbuild nuget monorepo packagereference projectreference dotnet-tool</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/DragoAnt/MonoRepo</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/DragoAnt/MonoRepo</RepositoryUrl>
-    <PackageReleaseNotes>https://github.com/DragoAnt/MonoRepo/blob/main/CHANGELOG.md</PackageReleaseNotes>
-    <PackageIcon>icon.png</PackageIcon>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <PackageTags>$(PackageTags);msbuild;nuget;monorepo;packagereference;projectreference;dotnet-tool</PackageTags>
+    <PackageProjectUrl>https://dragoant.github.io/MonoRepo/</PackageProjectUrl>
+    <DASDK_PackageReadmeSourcePath>$(MSBuildProjectDirectory)/../../README.md</DASDK_PackageReadmeSourcePath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,8 +21,6 @@
     <None Remove="msbuild/**" />
     <Content Include="msbuild/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
     <Content Include="../../skills/dragoant-monorepo/SKILL.md" Link="skill/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
-    <None Include="../../icon.png" Pack="true" PackagePath="/" />
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

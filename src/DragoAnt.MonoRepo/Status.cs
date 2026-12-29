@@ -18,7 +18,8 @@ internal sealed class Status(string current, TextWriter output)
         var problems = Problems(files).ToList();
         var swapped = project != null ? MsBuild.SwappedIn(project, current) : null;
         var hook = Hook.State;
-        if (hook == "outdated") problems.Add("the installed switch is of another version: run da-monorepo install");
+        if (hook == "outdated") problems.Add($"the installed switch is of version {Hook.InstalledVersion}, this tool is {Program.Version}: run da-monorepo install");
+        else if (hook == "installed" && MsBuild.Check(directory) is { Loaded: false } check) problems.Add($"the .NET SDK {check.Sdk} does not load the installed switch; da-monorepo dotnet works without it");
         if (pool.Enabled && hook == "not installed") problems.Add("a file switches it on, but a plain dotnet build does not see it: run da-monorepo install");
 
         if (json)
@@ -28,6 +29,8 @@ internal sealed class Status(string current, TextWriter output)
                 Folder = directory,
                 EnabledByFile = pool.Enabled,
                 Install = hook,
+                InstalledVersion = Hook.InstalledVersion,
+                ToolVersion = Program.Version,
                 Files = files.Select(f => f.Path),
                 Packages = pool.Packages.Select(p => new { p.Id, p.Project, p.Source, Analyzer = p.Kind == "Analyzer", Keep = p.Keep.Length > 0 ? p.Keep : null, p.File }),
                 Project = project,
@@ -39,7 +42,7 @@ internal sealed class Status(string current, TextWriter output)
 
         output.WriteLine($"Folder   {directory}");
         output.WriteLine($"Switch   {(pool.Enabled ? "on, by a file" : "not set by a file; da-monorepo dotnet or -p:DA_MonoRepoEnabled=true turns it on")}");
-        output.WriteLine($"Install  {hook}{(hook == "not installed" ? " (only plain dotnet commands and an IDE need it)" : "")}");
+        output.WriteLine($"Install  {hook}{(hook == "not installed" ? " (only plain dotnet commands and an IDE need it)" : $" {Hook.InstalledVersion}")}");
         Section("Files, the last one wins", files.Select(f => (f.Path, f.Clear ? "ignores the packages of the ones before it" : "")), "none; da-monorepo add <checkout> writes one");
         if (pool.Packages.Count == 0) Section("Packages", [], "none");
         foreach (var source in pool.Packages.GroupBy(p => p.Source))

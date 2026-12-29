@@ -93,6 +93,16 @@ internal static class MsBuild
         return found.DistinctBy(p => p.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>Whether the .NET SDK of a folder loads the installed switch, and that SDK's version.</summary>
+    public static (bool Loaded, string Sdk) Check(string directory)
+    {
+        var (exit, output, _) = Capture(directory, ["msbuild", Path.Combine(Folder, "Check.proj"), "-nologo", "-getProperty:DA_MonoRepoLoaded", "-getProperty:NETCoreSdkVersion"],
+            ("AfterMicrosoftNETSdkTargets", null), ("DA_MonoRepoEnabled", "false"));
+        using var json = Parse(exit, output);
+        var properties = json.RootElement.GetProperty("Properties");
+        return (properties.GetProperty("DA_MonoRepoLoaded").GetString() == "true", properties.GetProperty("NETCoreSdkVersion").GetString() ?? "");
+    }
+
     static JsonDocument Parse(int exit, string output)
     {
         if (exit != 0) throw new ToolException($"MSBuild failed:\n{output.Trim()}");

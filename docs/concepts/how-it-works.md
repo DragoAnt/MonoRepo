@@ -5,9 +5,32 @@
 MSBuild has a property for this, `AfterMicrosoftNETSdkTargets`: a file imported at the end of every SDK-style project, after its `Directory.Build.targets`.
 
 - `da-monorepo dotnet` sets it as an environment variable of that one command, after what is there already.
-- `da-monorepo install` puts a small file into MSBuild's per-user folder (`%LOCALAPPDATA%\Microsoft\MSBuild` on Windows, `~/.local/share/Microsoft/MSBuild` on Linux, `~/Library/Application Support/Microsoft/MSBuild` on macOS) that sets it for every build. `da-monorepo uninstall` removes it. After an update of the tool, run `install` again; `status` says when it is outdated.
+- `da-monorepo install` puts a small file into MSBuild's per-user folder (`%LOCALAPPDATA%\Microsoft\MSBuild` on Windows, `~/.local/share/Microsoft/MSBuild` on Linux, `~/Library/Application Support/Microsoft/MSBuild` on macOS) that sets it for every build. `da-monorepo uninstall` removes it. It carries the version that wrote it: after an update of the tool, `status` says that it is outdated, and `install` writes it again. `install` also checks that your .NET SDK loads it.
 
-The switch happens while a project is evaluated, so restore, build, test, run and an IDE see the same references.
+```mermaid
+flowchart TD
+    A[MSBuild loads a project] --> B["per-user folder: DragoAnt.MonoRepo.props<br/>sets AfterMicrosoftNETSdkTargets"]
+    B --> C["Directory.Build.props, the csproj, the SDK,<br/>Directory.Build.targets"]
+    C --> D[DragoAnt.MonoRepo.targets, last]
+    D --> E["read the lists: the global file,<br/>then from the top folder down"]
+    E --> F{DA_MonoRepoEnabled<br/>is true?}
+    F -->|no| G[nothing changes]
+    F -->|yes| H["each listed package: PackageReference out,<br/>ProjectReference in"]
+    H --> I[MSBuild loads the source project]
+    I -->|the same way| A
+    H --> J[restore, build, test]
+```
+
+The switch happens while a project is evaluated, so restore, build, test, run and an IDE see the same references. A source project goes through the same steps, and that is how a chain works.
+
+## What it relies on
+
+| Extension point | Whose | Known since |
+| --- | --- | --- |
+| `Imports/Microsoft.Common.props/ImportAfter` in the per-user folder | MSBuild, imported by `Microsoft.Common.props` | in every .NET SDK tested, and in Visual Studio |
+| `AfterMicrosoftNETSdkTargets` | the .NET SDK; .NET MAUI and the Apple workloads use it too | in every .NET SDK tested; Microsoft has no page about it |
+
+The tests build a chain with each .NET SDK from 10 on, with and without the install. If a future SDK drops one of the two, those tests and `da-monorepo status` say so. `da-monorepo dotnet` does not need the first one.
 
 ## What changes in a build
 
@@ -25,7 +48,7 @@ Switching on or off changes `obj`, so the next build restores. `dotnet build` do
 ## Limits
 
 - **More than an assembly.** A project reference brings the assembly and nothing else. So a package with build files, content files, native files or an analyzer beside its assembly stays a package, and so does an MSBuild SDK. `add` says which and why. `da-monorepo use <package>` takes the project all the same.
-- **Packages behind packages.** `Shop` uses the package `Acme.Lib`, and only `Acme.Core` is a source: nothing in `Shop` references `Acme.Core`, so there is nothing to switch. The build warns with [`DAMR003`](./codes.md#damr003); `da-monorepo attach Acme.Core --to Shop` adds the reference.
+- **Packages behind packages.** `Shop` uses the package `Acme.Lib`, and only `Acme.Core` is a source: nothing in `Shop` references `Acme.Core`, so there is nothing to switch. The build warns with [`DAMR003`](../reference/codes.md#damr003); `da-monorepo attach Acme.Core --to Shop` adds the reference.
 - **One `obj` per checkout.** Two consumers that build the same checkout with different lists restore it again each time, and must not build at the same moment. Give each its own worktree.
 - **Folder names.** The .NET SDK cannot build a project in a folder with an escape such as `%20` in its name.
 - **Target frameworks.** The .NET SDK of the consumer builds the source projects, so it must know their target frameworks.

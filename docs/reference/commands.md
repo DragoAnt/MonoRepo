@@ -1,0 +1,54 @@
+# Commands
+
+`da-monorepo --help` prints the same list. `<command> --help` does too.
+
+## Which packages
+
+| Command | What it does |
+| --- | --- |
+| `add <checkout>...` | lists the packages of a checkout, or of one project file |
+| `remove <checkout>...` | takes a checkout out again |
+| `sync` | reads the listed checkouts again |
+| `skip <package or source>...` | keeps a package, or every package of a source, as a package here |
+| `unskip <package or source>...` | undoes `skip` |
+| `use <package>...` | takes a package from source although it brings more than its assembly |
+| `unuse <package>...` | undoes `use` |
+| `attach <package> --to <project>` | gives a project the source of a package that only another package brings |
+| `detach <package> --to <project>` | undoes `attach` |
+| `clear` | ignores the packages listed above this folder, the global ones too; `clear --undo` reads them again |
+
+## Build
+
+| Command | What it does |
+| --- | --- |
+| `dotnet <arguments>...` | runs `dotnet` with the switch on; needs no install |
+| `install` | puts the switch into MSBuild's per-user folder, for plain `dotnet` commands and IDEs |
+| `uninstall` | removes it |
+| `enable` | writes the switch into the file of a folder |
+| `disable` | writes it off |
+
+## See
+
+| Command | What it does |
+| --- | --- |
+| `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program |
+| `slnx <solution>` | writes a second solution with the source projects, for an IDE |
+| `skill` | prints the agent skill |
+
+## Which file a command changes
+
+| Option | File |
+| --- | --- |
+| none | the one in the root of the current git checkout |
+| `--at <folder>` | the one in that folder |
+| `--global` | the global one |
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | done |
+| 1 | failed, or `status` found a problem |
+| 2 | wrong arguments |
+
+`da-monorepo dotnet` returns the exit code of `dotnet`.

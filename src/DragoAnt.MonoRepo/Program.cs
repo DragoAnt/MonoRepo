@@ -62,8 +62,11 @@ A new file goes into .git/info/exclude, so git does not see it.
 
 Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
 dotnet returns the exit code of dotnet.
-Docs: https://github.com/DragoAnt/MonoRepo
+Docs: https://dragoant.github.io/MonoRepo/
 """;
+
+    public static string Version { get; } =
+        typeof(Program).Assembly.GetCustomAttributes(false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion.Split('+')[0];
 
     public static async Task<int> Main(string[] args)
     {
@@ -87,7 +90,7 @@ Docs: https://github.com/DragoAnt/MonoRepo
         }
         if (args[0] == "--version")
         {
-            output.WriteLine(typeof(Program).Assembly.GetCustomAttributes(false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().Single().InformationalVersion.Split('+')[0]);
+            output.WriteLine(Version);
             return 0;
         }
         if (args[0] != "dotnet" && args.Skip(1).Any(a => a is "-h" or "--help"))
@@ -152,7 +155,10 @@ Docs: https://github.com/DragoAnt/MonoRepo
                 return 0;
             case "install":
                 Hook.Install();
-                output.WriteLine($"installed: {Hook.File}");
+                output.WriteLine($"installed {Version}: {Hook.File}");
+                var (loaded, sdk) = MsBuild.Check(current);
+                if (!loaded) throw new ToolException($"the .NET SDK {sdk} does not load it. da-monorepo dotnet works without it; please report this at https://github.com/DragoAnt/MonoRepo/issues");
+                output.WriteLine($"checked: the .NET SDK {sdk} loads it");
                 output.WriteLine("switch it on with -p:DA_MonoRepoEnabled=true, a property in Directory.Build.props, or da-monorepo enable");
                 return 0;
             default:

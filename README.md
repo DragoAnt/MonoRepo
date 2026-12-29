@@ -53,19 +53,19 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 | one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
 | no package from above | `da-monorepo clear` |
 
-The file is local: a new one in a git checkout goes into `.git/info/exclude`, never into a commit. [All of it, with the file's format](https://github.com/DragoAnt/MonoRepo/blob/main/docs/files.md).
+The file is local: a new one in a git checkout goes into `.git/info/exclude`, never into a commit. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).
 
 ## Key features
 
 - **Chains work.** A source project's own package references are switched too, as deep as the chain goes.
 - **No list to maintain.** `add` asks MSBuild which packages a checkout makes; `da-monorepo sync` asks again.
 - **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch.
-- **It says what it cannot do.** A package that brings more than its assembly, such as build files, stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://github.com/DragoAnt/MonoRepo/blob/main/docs/codes.md)
+- **It says what it cannot do.** A package that brings more than its assembly, such as build files, stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
 - **Made for people and for agents.** `da-monorepo status` shows what is listed and what is wrong, `--json` adds the file behind each package, and exit codes are fixed.
 
 ## An IDE
 
-An IDE needs `da-monorepo install` and a restart. It builds and debugs the source projects without having them in the solution. To see them in the solution as well, `da-monorepo slnx Shop.slnx` writes a second file, `Shop.monorepo.slnx`. Nothing else needs it, and no other command writes one.
+An IDE needs `da-monorepo install` and a restart. It builds and debugs the source projects without having them in the solution. To see them in the solution as well, `da-monorepo slnx Shop.slnx` writes a second file, `Shop.monorepo.slnx`. Nothing else needs it, and no other command writes one. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
 
 ## Agent skill
 
@@ -78,11 +78,15 @@ da-monorepo skill > ~/.claude/skills/dragoant-monorepo/SKILL.md
 
 ## Documentation
 
-| Page | What is in it |
+**[dragoant.github.io/MonoRepo](https://dragoant.github.io/MonoRepo/)** has every page, with diagrams and search.
+
+| Page | For |
 | --- | --- |
-| [Files and folders](https://github.com/DragoAnt/MonoRepo/blob/main/docs/files.md) | which file counts, worktrees, the format |
-| [How it works](https://github.com/DragoAnt/MonoRepo/blob/main/docs/how-it-works.md) | what happens in MSBuild, and the limits |
-| [Code reference](https://github.com/DragoAnt/MonoRepo/blob/main/docs/codes.md) | every warning and error |
+| [Quickstart](https://dragoant.github.io/MonoRepo/quickstart/) | the first build against source |
+| [Choose your setup](https://dragoant.github.io/MonoRepo/how-tos/choose-your-setup/) | branch or worktree, command line or IDE, one repository or all |
+| [How it works](https://dragoant.github.io/MonoRepo/concepts/how-it-works/) | what happens in MSBuild, and the limits |
+| [Commands](https://dragoant.github.io/MonoRepo/reference/commands/), [files](https://dragoant.github.io/MonoRepo/reference/files/), [codes](https://dragoant.github.io/MonoRepo/reference/codes/) | the reference |
+| [Troubleshooting](https://dragoant.github.io/MonoRepo/troubleshooting/) | what you see, why, what to do |
 
 It needs the .NET 10 runtime or later and SDK-style projects.
 

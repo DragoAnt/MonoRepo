@@ -25,16 +25,32 @@ da-monorepo dotnet build                        # or test, run, any dotnet comma
 - After a project was added, renamed or moved in a checkout: `da-monorepo sync`.
 - Before you say that you are done, run the plain `dotnet build` as well. It uses the published packages, as CI does. When it fails because the change in the library is not published, say so.
 
-## Choose the folder
+## The setup: branch or worktree
 
-| Situation | Command |
+The build takes what is on the disk in the listed folder: the checked-out branch with uncommitted changes.
+
+| Situation | Do |
 | --- | --- |
-| one repository | `add <checkout>` in it |
-| a task folder with worktrees | `add <worktree>... --at <task folder>`, then run from there or below |
-| the list of the user's global file is in the way | `clear --at <folder>` |
-| one package must stay a package | `skip <package>` |
+| **the user's checkouts**, side by side, on the branches they have open | `cd <consumer>`, `da-monorepo add <checkout>...`, `da-monorepo dotnet build` |
+| **a task folder with worktrees** | `cd <task folder>`, `da-monorepo add <worktree>... --at .`, `da-monorepo dotnet build <consumer>` |
+| worktrees, and the user has a global list | the same; the worktree replaces the checkout of the same repository, the rest of the list still counts |
+| worktrees that must not see the global list | `da-monorepo clear --at .` in the task folder first |
+| one package must stay a package | `da-monorepo skip <package>`, with the same `--at` |
 
-Do not write the global file (`--global`), do not run `install`, `enable` or `slnx` unless the user asks: they change the user's other builds, or are for an IDE.
+Never change the branch of the user's checkout to test something: add a worktree.
+
+## The solution: with or without
+
+| Situation | Do |
+| --- | --- |
+| **build, test, run**, also of a solution | nothing. `da-monorepo dotnet build <name>.slnx` builds source projects that are not in it |
+| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `<name>.monorepo.slnx`; the original stays |
+
+Do not add source projects to the repository's own solution, and do not build the `.monorepo.slnx` yourself: it can be out of date.
+
+## Leave to the user
+
+`install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, then `enable --at <folder above the repositories>`, then a restart of the IDE.
 
 ## A code
 
@@ -52,3 +68,7 @@ Do not write the global file (`--global`), do not run `install`, `enable` or `sl
 ## Leave it as it was
 
 `da-monorepo remove <checkout>` takes a checkout out. `Directory.MonoRepo.props` is local: never commit it, never edit the group `Packages` by hand.
+
+## More
+
+[dragoant.github.io/MonoRepo](https://dragoant.github.io/MonoRepo/): [every setup](https://dragoant.github.io/MonoRepo/how-tos/choose-your-setup/), [commands](https://dragoant.github.io/MonoRepo/reference/commands/), [codes](https://dragoant.github.io/MonoRepo/reference/codes/), [troubleshooting](https://dragoant.github.io/MonoRepo/troubleshooting/). The same pages as Markdown: <https://github.com/DragoAnt/MonoRepo/tree/main/docs>.

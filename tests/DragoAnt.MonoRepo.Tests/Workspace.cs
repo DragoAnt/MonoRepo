@@ -15,8 +15,11 @@ public sealed class Feed : IDisposable
 
     public string Root { get; } = Paths.Physical(Directory.CreateTempSubdirectory("da-monorepo-feed-").FullName);
 
-    public Feed()
+    public Feed() : this(null) { }
+
+    internal Feed(string? sdk)
     {
+        if (sdk != null) Write(Root, "global.json", $$"""{ "sdk": { "version": "{{sdk}}", "rollForward": "disable" } }""");
         Write(Root, "nuget.config", $"""
             <configuration>
               <packageSources><clear /><add key="feed" value="{Path.Combine(Root, "feed")}" /></packageSources>

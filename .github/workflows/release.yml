@@ -1,0 +1,41 @@
+name: release
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+jobs:
+  login:
+    name: Check the nuget.org login
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: DragoAnt/.github/nuget-push@main
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+  build:
+    name: Release
+    needs: login
+    uses: DragoAnt/.github/.github/workflows/dotnet-release.yml@main
+
+  push:
+    name: Push to nuget.org
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: DragoAnt/.github/nuget-push@main
+        with:
+          user: ${{ secrets.NUGET_USER }}
+          artifact: packages
