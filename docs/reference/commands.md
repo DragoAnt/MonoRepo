@@ -40,7 +40,7 @@
 | Command | What it does |
 | --- | --- |
 | `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program |
-| `slnx <solution>` | writes a second solution with the source projects, for an IDE |
+| `slnx <solution>` | writes `<name>.monorepo.slnx`, the solution with the source projects; with `install`, opening or building it switches to the source |
 | `skill` | prints the agent skill |
 
 ## Which file a command changes

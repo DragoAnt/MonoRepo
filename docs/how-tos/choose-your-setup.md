@@ -12,19 +12,19 @@ flowchart TD
     W --> D
     G --> D
     D -->|command line, script, agent| E["da-monorepo dotnet build<br/>nothing to install in MSBuild"]
-    D -->|an IDE| F["da-monorepo install, enable"]
+    D -->|an IDE| F["da-monorepo install"]
     F --> H{See the source projects<br/>in the solution?}
-    H -->|no| I[Open your solution as it is]
+    H -->|no| I["da-monorepo enable,<br/>open your solution as it is"]
     H -->|yes| J["da-monorepo slnx, open the second solution"]
 ```
 
-| | Command line | IDE, your solution | IDE, with the source projects |
+| | Command line | IDE, with the source projects | IDE, your solution |
 | --- | --- | --- | --- |
-| **Your checkouts** | `add ../Core`, `dotnet build` | and `install`, `enable --at ..` | and `slnx Shop.slnx` |
-| **Worktrees** | `add Core --at .` in the task folder | and `install`, `enable --at .` | and `slnx Shop/Shop.slnx` |
-| **Everywhere** | `add /src/Core --global` | and `install`, `enable --global` | and `slnx Shop.slnx` |
+| **Your checkouts** | `add ../Core`, `dotnet build` | and `install`, `slnx Shop.slnx` | and `install`, `enable --at ..` |
+| **Worktrees** | `add Core --at .` in the task folder | and `install`, `slnx Shop/Shop.slnx` | and `install`, `enable --at .` |
+| **Everywhere** | `add /src/Core --global` | and `install`, `slnx Shop.slnx` | and `install`, `enable --global` |
 
-Each cell adds to the one on its left, and each command has `da-monorepo` in front. The pages:
+An IDE cell adds to the command line one. With `slnx` the solution you open decides, so it is the one to start with. Each command has `da-monorepo` in front. The pages:
 
 - [Work in your checkouts](./work-in-your-checkouts.md)
 - [Work in worktrees](./work-in-worktrees.md)

@@ -31,4 +31,29 @@ public sealed class SolutionTests(Feed feed)
         w.Tool("app", "dotnet", "build", "App.monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp());
     }
+
+    [Fact]
+    public void Installed_the_second_solution_switches_and_the_first_one_does_not()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Tool("app", "install");
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+        w.Tool("app", "slnx", "App.slnx");
+
+        // Lib is outside of the folder with the list, and its reference to Core is switched too.
+        w.Dotnet("app", "build", "App.monorepo.slnx");
+        Assert.Equal("lib-source+core-source", w.RunApp());
+
+        w.Dotnet("app", "build", "App.slnx");
+        Assert.Equal("lib-package+core-package", w.RunApp());
+
+        w.Dotnet("app", "build", "App.monorepo.slnx");
+        Assert.Equal("lib-source+core-source", w.RunApp());
+
+        // The command line has the last word.
+        w.Dotnet("app", "build", "App.monorepo.slnx", "-p:DA_MonoRepoEnabled=false");
+        Assert.Equal("lib-package+core-package", w.RunApp());
+    }
 }

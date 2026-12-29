@@ -61,8 +61,9 @@ Publish:
 See:
   status   shows what is listed, by which file, and what is wrong. With a
            project: what that project uses.
-  slnx     for an IDE only: writes <name>.monorepo.slnx, the solution plus the
-           source projects.
+  slnx     for an IDE: writes <name>.monorepo.slnx, the solution plus the source
+           projects. With install, that one is built from source, and the
+           original one from packages.
   skill    prints the instructions for an AI agent.
 
 Files work like nuget.config: every Directory.MonoRepo.props from a project's

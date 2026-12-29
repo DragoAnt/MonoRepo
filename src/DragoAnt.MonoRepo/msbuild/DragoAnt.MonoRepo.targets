@@ -10,6 +10,13 @@
     <_DA_MonoRepoNearest>$([MSBuild]::GetPathOfFileAbove('Directory.MonoRepo.props', '$(MSBuildProjectDirectory)'))</_DA_MonoRepoNearest>
   </PropertyGroup>
 
+  <!-- The solution that da-monorepo slnx wrote is a switch of its own: its projects, and those they reference, are built from source.
+       Its folder stands for the folder a build starts in. -->
+  <PropertyGroup Condition="'$(_DA_MonoRepoAsked)'=='' AND $(SolutionFileName.EndsWith('.monorepo.slnx', StringComparison.OrdinalIgnoreCase))">
+    <_DA_MonoRepoAsked>true</_DA_MonoRepoAsked>
+    <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'==''">$([MSBuild]::GetPathOfFileAbove('Directory.MonoRepo.props', '$(SolutionDir)'))</DA_MonoRepoFile>
+  </PropertyGroup>
+
   <!-- DA_MonoRepoFile is the file of the folder a build starts in. A project below it finds it, or a nearer one, by itself;
        a project of another checkout gets it from here. -->
   <PropertyGroup Condition="'$(DA_MonoRepoFile)'!=''">
