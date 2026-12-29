@@ -61,14 +61,15 @@ Publish:
 See:
   status   shows what is listed, by which file, and what is wrong. With a
            project: what that project uses.
-  slnx     for an IDE only: writes <name>.monorepo.slnx, the solution plus the
-           source projects.
+  slnx     for an IDE: writes .monorepo/<name>.monorepo.slnx, the solution plus
+           the source projects. With install, that one is built from source, and
+           the original one from packages.
   skill    prints the instructions for an AI agent.
 
 Files work like nuget.config: every Directory.MonoRepo.props from a project's
 folder up counts, the nearest wins, and the global one (~/.dragoant/) comes
 first. --at names the folder; default: the root of the current git checkout.
-A new file goes into .git/info/exclude, so git does not see it.
+Git does not see a new file, nor the folder .monorepo.
 
 Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
 dotnet returns the exit code of dotnet.

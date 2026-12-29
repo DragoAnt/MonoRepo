@@ -69,7 +69,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         // As dotnet does: the solution of the folder, else its project.
         foreach (var kind in new[] { new[] { ".slnx", ".sln" }, SourceScan.Extensions })
         {
-            var found = Directory.GetFiles(path).Where(f => kind.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase) && !f.EndsWith(".monorepo.slnx", StringComparison.OrdinalIgnoreCase)).ToList();
+            var found = Directory.GetFiles(path).Where(f => kind.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).ToList();
             if (found.Count == 1) return found[0];
             if (found.Count > 1) throw new ToolException($"{path} has several: {string.Join(", ", found.Select(Path.GetFileName))}. Name one");
         }
@@ -104,12 +104,12 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
 
     void Prepare(string? folder)
     {
-        _folder = Path.GetFullPath(folder ?? ".monorepo", current);
-        Directory.CreateDirectory(_folder);
+        _folder = Path.GetFullPath(folder ?? IdeSolution.Folder, current);
+        if (folder == null) Git.HiddenFolder(_folder);
+        else Directory.CreateDirectory(_folder);
         var old = Directory.GetFiles(_folder, "*.*nupkg");
         if (folder != null && old.Length > 0) throw new ToolException($"{_folder} has packages already. Name an empty folder, so that what is pushed is what was tested");
         foreach (var file in old) File.Delete(file);
-        if (folder == null) Git.Exclude(_folder);
 
         // A new cache each time: NuGet never reads a version again that it has. A build server can hold a file of an old one.
         var caches = Path.Combine(_folder, "cache");

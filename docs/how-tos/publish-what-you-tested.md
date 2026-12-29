@@ -50,9 +50,18 @@ da-monorepo pack ../Shop/Shop.slnx ../Billing/Billing.slnx -o ../packages
 
 `-o` names an empty folder. Without it the files are in `.monorepo` of the current folder, and git does not see it.
 
+## When every repository releases through its own CI
+
+Then `pack` is the rehearsal, and the CI makes the packages that count. It answers what no single CI can see: do these versions work together, and in which order do they go out.
+
+1. `da-monorepo pack` in the consumer, until it is green.
+2. Release in the printed order, one repository after the other: `Core` first. The CI of `Lib` can only restore the new `Core` when it is on the feed.
+3. Raise the versions in `Shop`, and its CI builds with the published packages.
+
+The CI packs again, so its files have the same code and versions, but not the same bytes.
+
 ## What it does not do
 
 - **It pushes nothing and raises no version.** Your release does that.
 - **It does not touch your package cache.** The new packages are unpacked in `.monorepo/cache`, and everything else is read from your cache. After it, an IDE or a `--no-restore` build needs one ordinary restore.
-- **A release that builds again makes other files.** When your CI packs from the tag, it proves the same code and the same versions, not the same bytes. Push the files from the folder when you want exactly those.
 - **Package source mapping:** a `nuget.config` that allows a package from one source only refuses the new file, with `NU1100` or `NU1102`. Add the folder as a source there with a pattern for your packages, for the time of the test.

@@ -166,8 +166,9 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         solution = Path.GetFullPath(solution, current);
         if (!File.Exists(solution)) throw new ToolException($"{solution} does not exist");
         var (path, added) = await IdeSolution.Write(solution, MsBuild.PoolAt(Path.GetDirectoryName(solution)!).Packages);
-        Git.Exclude(path);
         output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added");
+        output.WriteLine("Open it to work with the source; the original solution uses the packages");
+        if (Hook.State != "installed") output.WriteLine("Note: an IDE and a plain dotnet build switch it after da-monorepo install");
         return 0;
     }
 }

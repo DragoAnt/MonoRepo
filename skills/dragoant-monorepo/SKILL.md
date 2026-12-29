@@ -45,7 +45,7 @@ Never change the branch of the user's checkout to test something: add a worktree
 | Situation | Do |
 | --- | --- |
 | **build, test, run**, also of a solution | nothing. `da-monorepo dotnet build <name>.slnx` builds source projects that are not in it |
-| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `<name>.monorepo.slnx`; the original stays |
+| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `.monorepo/<name>.monorepo.slnx`. With `install`, that solution is built from source and the original one from packages |
 
 Do not add source projects to the repository's own solution, and do not build the `.monorepo.slnx` yourself: it can be out of date.
 
@@ -66,7 +66,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 
 ## Leave to the user
 
-`install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, then `enable --at <folder above the repositories>`, then a restart of the IDE.
+`install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, `slnx <name>.slnx`, a restart of the IDE, then the user opens `.monorepo/<name>.monorepo.slnx` for the source and `<name>.slnx` for the packages.
 
 ## A code
 

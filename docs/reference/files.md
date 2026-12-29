@@ -14,7 +14,8 @@ A command changes one file: the one in the folder after `--at`, the global one w
 **Projects of another checkout look above their own folder.** When `Shop/Directory.MonoRepo.props` lists `../Lib`, a project in `Lib` does not see that file. So:
 
 - `da-monorepo dotnet` gives such a project the file of the folder you run it in. A project below that folder still finds a nearer file of its own.
-- For a plain `dotnet build` or an IDE, put the file in a folder above all of them (`--at ..`), or use the global one. `add` prints a note when a checkout is outside the file's folder.
+- The solution that `da-monorepo slnx` wrote does the same with the file of its folder.
+- For any other plain `dotnet build` or an IDE, put the file in a folder above all of them (`--at ..`), or use the global one. `add` prints a note when a checkout is outside the file's folder.
 
 ```mermaid
 flowchart TB
