@@ -10,6 +10,8 @@ public sealed class PackStableTests(Feed feed)
         w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("<PropertyGroup>", "<PropertyGroup><GeneratePackageOnBuild>true</GeneratePackageOnBuild>"));
         w.Dotnet("core", "build", "Acme.Core", "-c", "Release");
         w.Write("core/Acme.Core/Core.cs", w.Read("core/Acme.Core/Core.cs").Replace("core-source", "core-new"));
+        // As tools that take the version from git write it.
+        w.Write("core/Directory.Build.props", w.Read("core/Directory.Build.props").Replace("3.0.0<", "3.0.0+abc<"));
 
         w.Tool("app", "pack", "App");
 
@@ -29,11 +31,19 @@ public sealed class PackStableTests(Feed feed)
     }
 
     [Fact]
+    public void A_pack_that_a_pack_started_does_not_wait_for_itself()
+    {
+        using var w = PackChain.Create(feed);
+        w.Set("DA_MonoRepoPackRuns", w.At("app/.da-monorepo"));
+        Assert.Contains("would wait for itself", w.ToolFails(1, "app", "pack", "App"));
+    }
+
+    [Fact]
     public async Task A_second_pack_deletes_nothing_while_the_first_works_and_says_what_it_deletes_then()
     {
         using var w = PackChain.Create(feed);
         w.Write("app/.da-monorepo/packages/Acme.Old.1.0.0.nupkg", "");
-        var held = new FileStream(w.At("app/.da-monorepo/packages/lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var held = new FileStream(w.At("app/.da-monorepo/pack.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var second = Task.Run(() => w.Tool("app", "pack", "App"), TestContext.Current.CancellationToken);
         Assert.NotSame(second, await Task.WhenAny(second, Task.Delay(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken)));
         Assert.True(File.Exists(w.At("app/.da-monorepo/packages/Acme.Old.1.0.0.nupkg")));

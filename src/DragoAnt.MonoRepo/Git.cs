@@ -14,10 +14,29 @@ internal static class Git
         if (Root(directory) is not { } root) return null;
         if (Ask(directory, "remote", "get-url", "origin")?.TrimEnd('/') is not { } address) return new DirectoryInfo(root).Name;
         if (address.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) address = address[..^4];
-        // The whole path without the host: groups can have a repository of one name, and a clone can use https or ssh.
-        var remote = Regex.Match(address, @"^(?:[a-z+]+://(?:[^/@]*@)?[^/]+/|[^/\\:]{2,}:(?!\\))(?:v3/)?(.+)$", RegexOptions.IgnoreCase);
-        var parts = (remote.Success && !address.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? remote.Groups[1].Value : address).Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git");
-        return string.Join('/', remote.Success && !address.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? parts : parts.TakeLast(2));
+        return NameOf(address);
+    }
+
+    /// <summary>The whole path without the host: groups can have a repository of one name, and a clone can use https or ssh.</summary>
+    static string NameOf(string address)
+    {
+        var remote = Regex.Match(address, @"^(?:[a-z+]+://(?:[^/@]*@)?(?<host>[^/]+)/|(?<host>[^/\\:]{2,}):(?!\\))(?<path>.+)$", RegexOptions.IgnoreCase);
+        // A folder on this machine or a share: where it lies says nothing.
+        if (!remote.Success || address.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+            return string.Join('/', address.Split('/', '\\', ':').Where(p => p.Length > 0).TakeLast(2));
+        var host = remote.Groups["host"].Value;
+        var parts = remote.Groups["path"].Value.Split('/').Where(p => p.Length > 0).ToList();
+        // Bitbucket Server has scm/ for https only, Azure DevOps v3/ for ssh only.
+        if (parts.Count > 2 && parts[0] is "scm" or "v3") parts.RemoveAt(0);
+        if (parts.Contains("_git"))
+        {
+            if (host.EndsWith(".visualstudio.com", StringComparison.OrdinalIgnoreCase)) parts.Insert(0, host.Split('.')[0]);
+            parts.Remove("DefaultCollection");
+            // org/_git/name: the project has the name of the repository.
+            if (parts.IndexOf("_git") == 1 && parts.Count == 3) parts[1] = parts[2];
+            parts.Remove("_git");
+        }
+        return string.Join('/', parts);
     }
 
     /// <summary>How many commits of the remote's main branch, as it was fetched last, a checkout does not have. Null: none, or not known.</summary>

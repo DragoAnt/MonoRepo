@@ -70,7 +70,7 @@ flowchart TB
     L["the list: 43 repositories"] --> M["Monday<br/>only Common Orders"]
     L --> T["Tuesday<br/>only Billing"]
     M --> MS["Common and Orders from source<br/>41 as packages"]
-    T --> TS["Shop from source<br/>42 as packages"]
+    T --> TS["Billing from source<br/>42 as packages"]
 ```
 
 A repository that you did not choose stays a package, also when a chosen one uses it.

@@ -10,6 +10,11 @@ public sealed class SourceNameTests(Feed feed)
     [InlineData("https://gitlab.com/acme/a/libs/core.git", "acme/a/libs/core")]
     [InlineData("ssh://git@gitlab.example.com:2222/acme/a/libs/core.git", "acme/a/libs/core")]
     [InlineData("git@gitlab.com:acme/a/libs/core.git", "acme/a/libs/core")]
+    [InlineData("https://acme.visualstudio.com/DefaultCollection/shop/_git/core", "acme/shop/core")]
+    [InlineData("acme@vs-ssh.visualstudio.com:v3/acme/shop/core", "acme/shop/core")]
+    [InlineData("https://dev.azure.com/acme/_git/core", "acme/core/core")]
+    [InlineData("https://bitbucket.example.com/scm/acme/core.git", "acme/core")]
+    [InlineData("ssh://git@bitbucket.example.com:7999/acme/core.git", "acme/core")]
     [InlineData("C:\\backup\\acme\\core.git", "acme/core")]
     [InlineData("/srv/git/acme/core.git", "acme/core")]
     [InlineData("file:///srv/git/acme/core.git", "acme/core")]
@@ -21,6 +26,23 @@ public sealed class SourceNameTests(Feed feed)
         w.Git("core", "remote", "add", "origin", address);
         w.Tool(".", "add", "core", "--at", ".");
         Assert.Contains($"Source=\"{name}\"", w.Read(LevelFile.Of(".")));
+    }
+
+    [Fact]
+    public void A_skip_by_the_ending_of_a_name_counts_after_the_name_got_longer()
+    {
+        using var w = new Workspace(feed);
+        w.Git("core", "init", "-q");
+        w.Git("core", "remote", "add", "origin", "https://example.com/acme/team/core.git");
+        w.Tool(".", "add", "core", "--at", ".");
+        w.Tool(".", "skip", "core", "--at", ".");
+        w.Write(LevelFile.Of("."), w.Read(LevelFile.Of(".")).Replace("'Source','acme/team/core'", "'Source','team/core'"));
+        Assert.Equal("Acme.Core", w.Taken("."));
+        w.Tool(".", "skip", "core", "--at", ".");
+        Assert.Equal("", w.Taken("."));
+        // The whole name goes first.
+        w.Tool(".", "unskip", "team/core", "--at", ".");
+        Assert.Equal("", w.Taken("."));
     }
 
     [Fact]

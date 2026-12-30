@@ -87,7 +87,8 @@ folder up counts, and the nearest wins. The global one, in the local application
 data of the user, comes first. --at names the folder that holds the
 .da-monorepo; default: the root of the current git checkout.
 
-Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
+Exit code: 0 done, 1 failed, status found a problem or sync could not read a
+checkout, 2 wrong arguments;
 dotnet returns the exit code of dotnet.
 Docs: https://dragoant.github.io/MonoRepo/
 """;

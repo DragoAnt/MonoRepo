@@ -49,7 +49,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         foreach (var consumer in consumers)
             if (await Prove(consumer, asked) is var (what, exit) && exit != 0)
             {
-                output.WriteLine($"da-monorepo: {what} fails with the packages. Do not publish them");
+                output.WriteLine(MsBuild.Stopped ? "da-monorepo: stopped, nothing is proved" : $"da-monorepo: {what} fails with the packages. Do not publish them");
                 return 1;
             }
         var unproved = Unproved(projects, chain);
@@ -72,7 +72,8 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         {
             var parts = text.Split('=', 2);
             if (parts.Length < 2 || parts[1].Length == 0) throw new ToolException($"--version needs <checkout or package>=<version>, not '{text}'");
-            bool Of(PoolPackage p) => p.Id.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || p.Source.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || p.Source.EndsWith('/' + parts[0], StringComparison.OrdinalIgnoreCase);
+            bool Whole(PoolPackage p) => p.Id.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || p.Source.Equals(parts[0], StringComparison.OrdinalIgnoreCase);
+            bool Of(PoolPackage p) => Whole(p) || !chain.Any(Whole) && p.Source.EndsWith('/' + parts[0], StringComparison.OrdinalIgnoreCase);
             return chain.Any(Of) ? (Of, parts[1]) : throw new ToolException($"--version: no package that is packed here is '{parts[0]}' or comes from it. There are: {string.Join(", ", chain.Select(p => p.Source).Distinct())}");
         }
     }
@@ -148,23 +149,27 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     }
 
     /// <summary>Beside the list that names the checkouts.</summary>
-    string Own => Path.Combine(LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(list)! : Path.Combine(current, LevelFile.LocalFolder), "packages");
+    string Local => LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(list)! : Path.Combine(current, LevelFile.LocalFolder);
+
+    /// <summary>Tells a pack that a tested program starts which lists are taken.</summary>
+    const string Running = "DA_MonoRepoPackRuns";
 
     /// <summary>Two runs would delete each other's packages.</summary>
     FileStream Alone()
     {
-        Git.HiddenFolder(Path.GetDirectoryName(Own)!);
-        Directory.CreateDirectory(Own);
-        return Files.Retry(() => new FileStream(Path.Combine(Own, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
-            TimeSpan.FromHours(1), () => Console.Error.WriteLine($"da-monorepo: another pack works in {Own}; waiting for it"));
+        if (System.Environment.GetEnvironmentVariable(Running) is { Length: > 0 } outer && Paths.Same(outer, Local))
+            throw new ToolException($"a pack of {Local} started this one, and would wait for itself");
+        Git.HiddenFolder(Local);
+        return Files.Retry(() => new FileStream(Path.Combine(Local, "pack.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
+            TimeSpan.FromHours(1), () => Console.Error.WriteLine($"da-monorepo: another pack works in {Local}; waiting for it"));
     }
 
     void Prepare(string? folder)
     {
-        var own = Own;
+        var own = Path.Combine(Local, "packages");
         if (folder == null)
         {
-            _folder = own;
+            Directory.CreateDirectory(_folder = own);
             var last = Directory.GetFiles(own, "*.*nupkg");
             if (last.Length > 0) output.WriteLine($"Deleted from {own}, made by the last run: {string.Join(", ", last.Select(Path.GetFileName))}");
             foreach (var file in last) File.Delete(file);
@@ -239,7 +244,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     {
         using var zip = ZipFile.OpenRead(package);
         using var nuspec = zip.Entries.Single(e => !e.FullName.Contains('/') && e.Name.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)).Open();
-        return XDocument.Load(nuspec).Descendants().First(e => e.Name.LocalName == "version").Value;
+        return XDocument.Load(nuspec).Descendants().First(e => e.Name.LocalName == "version").Value.Split('+')[0];
     }
 
     static Version? AssemblyVersion(ZipArchiveEntry entry)
@@ -286,7 +291,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
 
     (string Name, string? Value)[] Environment(string? versions) =>
     [
-        .. MsBuild.Load(MsBuild.PackedEngine), MsBuild.WithoutServer,
+        .. MsBuild.Load(MsBuild.PackedEngine), MsBuild.WithoutServer, (Running, Local),
         ("DA_MonoRepoPacked", _folder), ("DA_MonoRepoPackedCache", _cache), ("DA_MonoRepoPackedFallback", _fallback), ("DA_MonoRepoPackedVersions", versions),
     ];
 }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace DragoAnt.MonoRepo;
@@ -29,17 +30,29 @@ internal static class MsBuild
     public static int Pass(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)
     {
         // Ctrl+C reaches dotnet by itself; this process waits for its end.
-        ConsoleCancelEventHandler wait = (_, e) => e.Cancel = true;
+        ConsoleCancelEventHandler wait = (_, e) => e.Cancel = Stopped = true;
         Console.CancelKeyPress += wait;
         try
         {
             using var process = Process.Start(Start(directory, arguments, environment)) ?? throw new ToolException("dotnet did not start");
-            using var stop = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, _ => process.Kill(true));
+            using var stop = OperatingSystem.IsWindows() ? null : PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
+            {
+                signal.Cancel = Stopped = true;
+                // A server ends by itself when it is asked to; half a minute is enough for that.
+                kill(process.Id, 15);
+                Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => { try { process.Kill(true); } catch (InvalidOperationException) { /* it has ended */ } });
+            });
             process.WaitForExit();
             return process.ExitCode;
         }
         finally { Console.CancelKeyPress -= wait; }
     }
+
+    /// <summary>Whether somebody stopped the command, so its exit code says nothing about the build.</summary>
+    public static bool Stopped { get; private set; }
+
+    [DllImport("libc")]
+    static extern int kill(int process, int signal);
 
     static ProcessStartInfo Start(string directory, IEnumerable<string> arguments, (string Name, string? Value)[] environment)
     {

@@ -62,7 +62,7 @@ Without an option, `sync`, `remove`, `unskip` and the others that take something
 | Code | Meaning |
 | --- | --- |
 | 0 | done |
-| 1 | failed, `sync` could not read a checkout, `status` found a problem, or `pack` did not prove the packages |
+| 1 | failed, `sync` could not read a checkout that is there, `status` found a problem, or `pack` did not prove the packages |
 | 2 | wrong arguments |
 
 `da-monorepo dotnet` returns the exit code of `dotnet`.

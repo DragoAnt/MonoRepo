@@ -93,6 +93,27 @@ public sealed class StableTests(Feed feed)
     }
 
     [Fact]
+    public async Task A_program_that_is_asked_to_end_ends_by_itself()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var w = new Workspace(feed);
+        w.WriteApp("""
+            using System.Runtime.InteropServices;
+            using var end = PosixSignalRegistration.Create(PosixSignal.SIGTERM, s => { s.Cancel = true; File.WriteAllText(args[0] + ".ended", ""); Environment.Exit(7); });
+            File.WriteAllText(args[0] + ".started", "");
+            Thread.Sleep(60000);
+            """, "Acme.Core", "<ImplicitUsings>enable</ImplicitUsings>");
+        w.Dotnet("app", "build", "App");
+        var program = Directory.GetFiles(w.At("app/App/bin"), "App.dll", SearchOption.AllDirectories).Single();
+        using var tool = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("dotnet", ["exec", typeof(LevelFile).Assembly.Location, "dotnet", "exec", program, w.At("signal")]) { WorkingDirectory = w.At("app") })!;
+        for (var i = 0; i < 300 && !File.Exists(w.At("signal.started")); i++) await Task.Delay(100, TestContext.Current.CancellationToken);
+        System.Diagnostics.Process.Start("kill", ["-TERM", $"{tool.Id}"]).WaitForExit();
+        Assert.True(tool.WaitForExit(20000));
+        Assert.True(File.Exists(w.At("signal.ended")));
+        Assert.Equal(7, tool.ExitCode);
+    }
+
+    [Fact]
     public void A_nearer_list_of_the_named_solution_is_read_again_too()
     {
         using var w = new Workspace(feed);
@@ -100,6 +121,8 @@ public sealed class StableTests(Feed feed)
         w.Tool(".", "add", "lib", "--at", ".");
         w.Tool("app", "add", "../core", "--at", ".");
         w.Write("core/Core.slnx", "<Solution />");
+        // Behind -- are the arguments of the program.
+        Assert.DoesNotContain("changed: core", w.ToolFails(1, ".", "dotnet", "run", "--", "app/App.slnx"));
         Assert.Contains("changed: core", w.Tool(".", "dotnet", "build", "app/App.slnx"));
     }
 }

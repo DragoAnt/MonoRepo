@@ -338,6 +338,8 @@ internal sealed class LevelFile : IDisposable
     public bool Unskip(string name)
     {
         var found = Existing("Skip")?.Elements().Where(e => (string?)e.Attribute("Remove") is { } r && IsSkipOf(r, name)).ToList() ?? [];
+        // A whole name wins over the ending of another one.
+        if (found.Where(e => (string?)e.Attribute("Remove") is { } r && (r.Equals(name, StringComparison.OrdinalIgnoreCase) || r.Equals(BySource(name), StringComparison.OrdinalIgnoreCase))).ToList() is { Count: > 0 } whole) found = whole;
         found.Remove();
         return found.Count > 0;
     }
