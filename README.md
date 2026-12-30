@@ -48,7 +48,11 @@ MonoRepo: Acme.Lib (net10.0) is built with source projects instead of packages:
     Acme.Core -> /src/Core/Acme.Core/Acme.Core.csproj
 ```
 
-In an interactive terminal the same lines come as the warning `DAMR001`; that is expected. `dotnet build` without the tool uses the packages again.
+In an interactive terminal the same lines come as the warning `DAMR001`; that is expected. `dotnet build -p:DA_MonoRepoEnabled=false` always uses the packages.
+
+## Find your case
+
+[Nine cases from daily work](https://dragoant.github.io/MonoRepo/cases/), with folders and commands: a shared library and its services, other repositories for each task, a task folder with worktrees that sees only itself, several repositories in one solution, and how to turn it off.
 
 ## Choose how to switch it on
 
@@ -58,11 +62,11 @@ In an interactive terminal the same lines come as the warning `DAMR001`; that is
 | your own `dotnet` commands and your IDE | `da-monorepo install` once per machine and after each update of the tool, then `dotnet build -p:DA_MonoRepoEnabled=true` |
 | it always on in a folder | `da-monorepo install`, then `da-monorepo enable --at <folder>` |
 
-The command line wins over `Directory.Build.props`, and that wins over a folder's file. Without the switch, an installed `da-monorepo` does nothing.
+The command line wins over `Directory.Build.props`, and that wins over a list. Without the switch, an installed `da-monorepo` does nothing.
 
 ## Choose where it applies
 
-`add` writes a list, `.da-monorepo/Directory.MonoRepo.props`. It works like `nuget.config`: every such list from a project's folder up counts, and the nearest wins. With `da-monorepo dotnet`, projects of other checkouts follow the file of the folder you are in.
+`add` writes a list, `.da-monorepo/Directory.MonoRepo.props`. It works like `nuget.config`: every such list from a project's folder up counts, and the nearest wins. With `da-monorepo dotnet`, projects of other checkouts follow the list of the folder you are in.
 
 | You want | Do |
 | --- | --- |
@@ -71,7 +75,7 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 | every repository of the machine | `da-monorepo add /src/Core --global`, stored in the local application data of the user |
 | a worktree of `Core` here, the global checkout elsewhere | `da-monorepo add ./Core --at .`: another checkout of the same repository replaces the one from above |
 | every checkout of a folder listed, and for each task only some from source | `da-monorepo add --all --at .`, then `da-monorepo only Core Lib --at .` |
-| one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
+| one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip Core`: a repository is called as in the first column of what `add` prints |
 | no package from above | `da-monorepo clear` |
 
 A folder with a list gets one new folder, `.da-monorepo`, for the list, the second solution and packed packages. It is local: a `.gitignore` inside hides the folder and itself, so your own `.gitignore` stays as it is. Delete the folder, and everything is as before. [All of it, with the file's format](https://dragoant.github.io/MonoRepo/reference/files/).

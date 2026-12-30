@@ -23,6 +23,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
 
     public async Task<int> Run(IReadOnlyList<string> names, string? folder)
     {
+        Commands.Refresh(current, output);
         var consumers = (names.Count > 0 ? names : ["."]).Select(n => Consumer(Path.GetFullPath(n, current))).ToList();
         var projects = new List<string>();
         foreach (var consumer in consumers) projects.AddRange(await IdeSolution.Projects(consumer));

@@ -101,7 +101,7 @@ internal static class SourceScan
         output.Split('\n').FirstOrDefault(l => l.Contains("error", StringComparison.Ordinal) && l.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)) is { } line
             ? $" ({line.Trim()})" : "";
 
-    static IEnumerable<string> Find(string directory)
+    internal static IEnumerable<string> Find(string directory)
     {
         foreach (var file in Directory.EnumerateFiles(directory).Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
             yield return Path.GetFullPath(file);

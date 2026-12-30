@@ -4,7 +4,7 @@ Start with `da-monorepo status <project>`: it shows the files that count, the pa
 
 | You see | Why | Do |
 | --- | --- | --- |
-| no line `MonoRepo: …` in the build | nothing was switched, or the project was up to date | `da-monorepo status <project>`; build with `--no-incremental` |
+| no line `MonoRepo: …` in the build | nothing was switched, or the verbosity is quiet: `-v q`, `dotnet run`, `dotnet test` | `da-monorepo status <project>` |
 | the package is still used, with a [`DAMR003`](./reference/codes.md#damr003) | another package or project brings it | the command after `Fix:` |
 | [`DAMR002`](./reference/codes.md#damr002) | the restore was made without the switch | build without `--no-restore` |
 | [`DAMR004`](./reference/codes.md#damr004) | packing with the switch on | `da-monorepo pack`, or one project with `-p:DA_MonoRepoEnabled=false` |

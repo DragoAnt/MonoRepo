@@ -31,7 +31,7 @@
   <!-- DA_MonoRepoFile is the file, in .da-monorepo/, of the folder a build starts in. A project below it finds it, or a nearer one, by itself;
        a project of another checkout gets it from here. -->
   <PropertyGroup Condition="'$(DA_MonoRepoFile)'!=''">
-    <_DA_MonoRepoFolder>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoFile)))))$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoFolder>
+    <_DA_MonoRepoFolder>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoFile)))))))</_DA_MonoRepoFolder>
     <_DA_MonoRepoProjectFolder>$(MSBuildProjectDirectory)$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoProjectFolder>
     <_DA_MonoRepoNearest Condition="!$(_DA_MonoRepoProjectFolder.StartsWith($(_DA_MonoRepoFolder), StringComparison.OrdinalIgnoreCase))">$(DA_MonoRepoFile)</_DA_MonoRepoNearest>
   </PropertyGroup>

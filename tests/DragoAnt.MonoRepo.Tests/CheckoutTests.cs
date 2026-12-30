@@ -80,4 +80,16 @@ public sealed class CheckoutTests(Feed feed)
         Directory.CreateDirectory(w.At("semi;colon"));
         Assert.Contains("';' in its name", w.ToolFails(1, "semi;colon", "add", "../core", "--at", "."));
     }
+
+    [Fact]
+    public void Sync_and_remove_find_the_list_above()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Tool(".", "add", "core", "lib", "--at", ".");
+        Assert.Contains("Acme.Core", w.Tool("app", "sync"));
+        w.Tool("app", "remove", "../core");
+        Assert.DoesNotContain("Acme.Core", w.Read(LevelFile.Of(".")));
+        Assert.False(Directory.Exists(w.At("app/.da-monorepo")));
+    }
 }

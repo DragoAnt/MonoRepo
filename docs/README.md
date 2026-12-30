@@ -17,6 +17,7 @@ flowchart LR
 ## Start
 
 - [Quickstart](./quickstart.md): from nothing to the first build against source.
+- [Cases](./cases.md): nine situations from daily work, with folders and commands. The fastest way to find yours.
 - [Choose your setup](./how-tos/choose-your-setup.md): branch or worktree, command line or IDE, one repository or all.
 
 ## How-tos

@@ -11,7 +11,7 @@ Everything local of a folder is in `.da-monorepo`. Git does not see it, because 
 
 Delete the folder, and the repository builds with packages only. `git clean -fdx` deletes it too; `git clean -fdx -e .da-monorepo` does not.
 
-## Which file counts
+## Which list counts
 
 For each project, in this order; the later one wins:
 
@@ -37,6 +37,7 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
 
 ```xml
 <Project>
+  <ItemGroup Label="File">…</ItemGroup>             <!-- the number of the format -->
   <PropertyGroup Label="Above">…</PropertyGroup>   <!-- finds the next list up -->
   <Import Project="$(_DA_MonoRepoAbove)" Condition="'$(_DA_MonoRepoAbove)'!=''" />
   <PropertyGroup>
@@ -44,7 +45,7 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
   </PropertyGroup>
   <ItemGroup Label="Clear">…</ItemGroup>            <!-- clear -->
   <ItemGroup Label="Sources">                       <!-- add, remove -->
-    <DA_MonoRepoSource Include="../../Core" />
+    <DA_MonoRepoSource Include="../../Core" Stamp="…" />  <!-- Stamp: how it was when it was read -->
   </ItemGroup>
   <ItemGroup Label="Packages">…</ItemGroup>         <!-- written again by add, remove and sync -->
   <ItemGroup Label="Use">…</ItemGroup>              <!-- use, unuse -->
@@ -54,7 +55,7 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
 </Project>
 ```
 
-It is an ordinary MSBuild file. The tool changes the labelled groups and the switch, and keeps everything else you write. A package by hand:
+It is an ordinary MSBuild file. The tool changes the labelled groups and the switch, and keeps everything else you write. A package by hand, in a group without a label, because `Packages` is written again:
 
 ```xml
 <ItemGroup>
@@ -66,8 +67,9 @@ What the tool adds to a package it found:
 
 | Attribute | Meaning |
 | --- | --- |
-| `Source` | owner and name of the repository; `skip <source>` uses it |
-| `Kind` | `Analyzer`: referenced as an analyzer |
+| `Source` | owner and name of the repository; `skip` and `only` use it |
+| `Kind` | `Analyzer`: referenced as an analyzer; `WithAnalyzer`: a library that has analyzers too |
+| `Brings` | `Build`: it has `build/` files, which are imported |
 | `Keep` | why it stays a package |
 | `Core`, `Standard`, `Framework` | the lowest target framework of each family the source has; a project that fits none of them keeps the package. Without any, it always fits |
 

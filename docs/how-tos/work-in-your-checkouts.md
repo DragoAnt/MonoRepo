@@ -48,9 +48,9 @@ To have two tasks at the same time, give each a folder with [worktrees](./work-i
 
 | You want | Do |
 | --- | --- |
-| one package or repository off | `da-monorepo skip <name> --at .`, and `unskip` |
-| all but a few off | `da-monorepo only <name>... --at .` |
-| packages for one build | plain `dotnet build`, or open the original solution |
+| one package or repository off | `da-monorepo skip <name> --at .`; on again: `unskip` |
+| only a few from source | `da-monorepo only <name>... --at .` |
+| packages for one build | `dotnet build -p:DA_MonoRepoEnabled=false`, or open the original solution |
 | nothing from source any more | delete the folder `.da-monorepo` |
 
 ## Something else in one repository
@@ -74,7 +74,7 @@ Any `dotnet` command takes your solution as it is. The source projects do not ha
 
 ```sh
 da-monorepo dotnet build Shop.slnx -c Release
-da-monorepo dotnet test --solution Shop.slnx
+da-monorepo dotnet test Shop.slnx    # with Microsoft.Testing.Platform in global.json: test --solution Shop.slnx
 ```
 
 ## Change what is listed

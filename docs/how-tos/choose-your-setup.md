@@ -24,7 +24,7 @@ flowchart TD
 | **Worktrees** | `add Core --at .` in the task folder | and `install`, `slnx Shop/Shop.slnx` | and `install`, `enable --at .` |
 | **Everywhere** | `add /src/Core --global` | and `install`, `slnx Shop.slnx` | and `install`, `enable --global` |
 
-The command line is always `da-monorepo dotnet build` after that. An IDE cell adds to the command line one. With `slnx` the solution you open decides, so it is the one to start with. Each command has `da-monorepo` in front. The pages:
+The command line is always `da-monorepo dotnet build` after that. An IDE column lists what you run in addition. With `slnx` the solution you open decides, so it is the one to start with. Each command has `da-monorepo` in front. The pages:
 
 - [Work in your checkouts](./work-in-your-checkouts.md)
 - [Work in worktrees](./work-in-worktrees.md)

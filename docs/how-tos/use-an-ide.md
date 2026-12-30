@@ -13,8 +13,9 @@ Restart the IDE after it. Run it again after an update of the tool.
 ## Once per solution
 
 ```sh
+cd /src
+da-monorepo add Core Lib --at .    # once
 cd Shop
-da-monorepo add ../Core ../Lib
 da-monorepo slnx Shop.slnx
 ```
 
@@ -32,7 +33,7 @@ flowchart LR
 
 Run `da-monorepo slnx Shop.slnx` again after the list or the solution changed. Delete the file when you no longer need it.
 
-**Going back and forth:** the IDE restores by itself when you open the other solution. Wait for that before you build. A build that was faster fails once, with `DAMR002` or a missing namespace; build again.
+**Going back and forth:** the IDE restores by itself when you open the other solution. Wait for that before you build. If you build before the restore ends, the build fails once with `DAMR002` or a missing namespace; build again.
 
 **A project that uses `$(SolutionDir)`** gets the folder `.da-monorepo` from the second solution. Use `$(MSBuildThisFileDirectory)` in a `Directory.Build.props` instead.
 

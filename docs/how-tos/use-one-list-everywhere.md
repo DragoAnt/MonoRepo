@@ -4,9 +4,9 @@ You debug a library in many repositories, in different folders. One global list 
 
 ```mermaid
 flowchart TB
-    G["the global list<br/>lists /src/Core"] --> A[/src/Shop/]
-    G --> B[/clients/one/Portal/]
-    G --> C[/clients/two/Api/]
+    G["global list: /src/Core"] --> A["/src/Shop"]
+    G --> B["/clients/one/Portal"]
+    G --> C["/clients/two/Api"]
 ```
 
 ```sh

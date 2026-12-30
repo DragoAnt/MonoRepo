@@ -77,7 +77,7 @@ internal sealed class Status(string current, TextWriter output)
     }
 
     /// <summary>In the order they count: the global one, then from the top down.</summary>
-    static List<LevelFile> Files(string directory)
+    internal static List<LevelFile> Files(string directory)
     {
         var files = new List<LevelFile>();
         for (var at = LevelFile.Nearest(directory); at != null; at = files[0].ReadsAbove && Path.GetDirectoryName(files[0].Level) is { } parent ? LevelFile.Nearest(parent) : null)
