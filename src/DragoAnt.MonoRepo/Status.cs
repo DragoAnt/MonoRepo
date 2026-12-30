@@ -89,6 +89,9 @@ internal sealed class Status(string current, TextWriter output)
         return files;
     }
 
+    /// <summary>The files that count for a folder: from the last one that ignores those before it.</summary>
+    internal static List<LevelFile> Counting(string directory) => Files(directory) is var files && files.FindLastIndex(f => f.Clear) is > 0 and var clear ? files[clear..] : files;
+
     static IEnumerable<string> Problems(List<LevelFile> files)
     {
         foreach (var file in files)

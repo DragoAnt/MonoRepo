@@ -7,7 +7,8 @@ First version. Changes since 0.1.0-beta.1:
 - **Breaking:** everything local has one name. The folder is `.da-monorepo`, the second solution `<name>.da-monorepo.slnx`, and the global list is in `.da-monorepo` in the local application data. Delete the old folders `.monorepo` and `~/.dragoant`, and run `add` again, `install` too when it was installed, and `slnx` for the second solution.
 - `add --all` lists every checkout of a folder, and `only` chooses among them for a task. `--clear` makes a task folder that sees only its own worktrees.
 - `slnx --all`, or with checkouts: one solution for several repositories, with their folders and tests.
-- A checkout whose solution or projects changed is read again when `da-monorepo dotnet` starts.
+- A checkout whose solution or projects changed is read again when `da-monorepo dotnet` starts. One that cannot be read at the moment keeps its packages in the list and is tried again.
+- Several `da-monorepo` commands at the same time wait for each other.
 - It says when a checkout is behind its main branch, and after a failed build also when the .NET SDK is older than the source needs.
 - `sync` and `remove` find the list above by themselves. A list in a folder above the one of the global list counts too, and a comma in a path does not stop `pack`.
 

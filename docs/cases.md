@@ -129,6 +129,8 @@ cd /src
 da-monorepo slnx Common Orders Api --at .    # or by name
 ```
 
+After an `only`, `--all` leaves out the repositories of which no package is chosen, and names them. One that makes no package stays.
+
 Each repository keeps the structure of its own solution, with its folders, files and tests:
 
 ```text
@@ -141,7 +143,7 @@ Each repository keeps the structure of its own solution, with its folders, files
     tests/    Orders.Tests
 ```
 
-It needs `da-monorepo install`, once per machine. Whatever is built from this solution takes the source, so a rename in `Common` changes `Orders` too, and all tests run in one window. The solutions of the repositories are not touched. After you added projects to one of them, write it again with the same command.
+It needs `da-monorepo install`, once per machine. Whatever is built from this solution takes the source, so a rename in `Common` changes `Orders` too, and all tests run in one window. The solutions of the repositories are not touched. After you added projects to one of them, write it again with the same command. Build settings of a solution, as a project that it does not build or a build order, are not taken over.
 
 ## 6. Debug a package in the IDE
 

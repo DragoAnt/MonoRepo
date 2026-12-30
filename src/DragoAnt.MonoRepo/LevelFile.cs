@@ -3,17 +3,18 @@ using System.Xml.Linq;
 namespace DragoAnt.MonoRepo;
 
 /// <summary>One .da-monorepo/Directory.MonoRepo.props, or the global one. The tool owns the labelled groups; everything else in the file is the reader's.</summary>
-internal sealed class LevelFile
+internal sealed class LevelFile : IDisposable
 {
     public const string FileName = "Directory.MonoRepo.props";
     /// <summary>For everything local of a folder: the list, the second solution, packages. It hides itself from git.</summary>
     public const string LocalFolder = ".da-monorepo";
     const string Package = "DA_MonoRepoPackage";
     const string Switch = "DA_MonoRepoEnabled";
-    const string Choice = "_DA_MonoRepoOnly";
+    const string Off = "Off";
     static readonly string[] GroupOrder = ["Clear", "Sources", "Packages", "Use", "Only", "Skip", "Attach"];
 
     readonly XDocument _document;
+    FileStream? _lock;
 
     LevelFile(string path, XDocument document) => (Path, _document) = (path, document);
 
@@ -40,12 +41,36 @@ internal sealed class LevelFile
     /// <summary>Where the file of a folder is.</summary>
     public static string Of(string level) => System.IO.Path.Combine(level, LocalFolder, FileName);
 
+    /// <summary>Opens a file to write it again. Until it is disposed, another da-monorepo that wants to change it waits.</summary>
+    public static LevelFile OpenToChange(string path)
+    {
+        // Not beside the list: a command that fails must not leave a folder behind.
+        var key = System.IO.Path.GetFullPath(path);
+        if (!OperatingSystem.IsLinux()) key = key.ToUpperInvariant();
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{Environment.UserName} {key}")))[..16];
+        var held = Files.Retry(() => new FileStream(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"da-monorepo-{hash}.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
+            TimeSpan.FromMinutes(10), () => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it"));
+        try
+        {
+            var file = Open(path);
+            file._lock = held;
+            return file;
+        }
+        catch
+        {
+            held.Dispose();
+            throw;
+        }
+    }
+
+    public void Dispose() => _lock?.Dispose();
+
     public static LevelFile Open(string path)
     {
         path = System.IO.Path.GetFullPath(path);
         if (File.Exists(path))
         {
-            try { return new LevelFile(path, XDocument.Load(path)); }
+            try { return new LevelFile(path, Files.Retry(() => XDocument.Load(path), TimeSpan.FromSeconds(5))); }
             catch (System.Xml.XmlException e) { throw new ToolException($"{path} is not valid XML: {e.Message}"); }
         }
         var root = new XElement("Project",
@@ -74,8 +99,13 @@ internal sealed class LevelFile
         // A > needs no escape in an attribute, and people read these lines.
         // Whole or not at all: every build below reads it.
         var fresh = $"{Path}.{Environment.ProcessId}.new";
-        File.WriteAllText(fresh, _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);
-        File.Move(fresh, Path, true);
+        try
+        {
+            File.WriteAllText(fresh, _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);
+            // Windows refuses it while a build reads the old one.
+            Files.Retry(() => { File.Move(fresh, Path, true); return true; }, TimeSpan.FromSeconds(10));
+        }
+        finally { File.Delete(fresh); }
     }
 
     XElement Group(string label)
@@ -136,68 +166,94 @@ internal sealed class LevelFile
         return found.Count > 0;
     }
 
-    /// <summary>What was read from a checkout, as it was then: see <see cref="Changed"/>.</summary>
-    static string Stamp(string source, IEnumerable<string> projects)
+    /// <summary>
+    /// What was read from a checkout, as it was then: see <see cref="Changed"/>. Every project of the solution counts, also one that makes no package now.
+    /// A file that changed after <paramref name="read"/> began gets a stamp that never fits, so it is read again.
+    /// </summary>
+    static string Stamp(string source, IEnumerable<string> projects, DateTime? read = null)
     {
         var root = File.Exists(source) ? System.IO.Path.GetDirectoryName(source)! : source;
-        // Who adds a project changes a solution; what a project packs is in it or in the files for all of them.
-        var files = IdeSolution.Solutions(root).Concat(projects).Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => System.IO.Path.Combine(root, f)));
-        var text = string.Join('\n', files.Distinct().Order(StringComparer.Ordinal).Select(f => $"{Paths.Relative(root, f)} {(File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks : 0)}"));
+        var solutions = File.Exists(source) ? [] : IdeSolution.Solutions(root);
+        var files = solutions.Concat(projects).Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => System.IO.Path.Combine(root, f)));
+        // Without a solution only the folders tell about a new project; to walk through all of them takes seconds in a large checkout.
+        if (!File.Exists(source)) files = files.Concat(solutions.Count == 0 ? SourceScan.Find(root, true) : solutions.SelectMany(InSolution));
+        var text = string.Join('\n', files.Distinct().Order(StringComparer.Ordinal).Select(f => $"{Paths.Relative(root, f)} {(File.Exists(f) ? File.GetLastWriteTimeUtc(f) is var at && at >= read ? -1 : at.Ticks : 0)}"));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..16];
+
+        static IReadOnlyList<string> InSolution(string solution)
+        {
+            try { return IdeSolution.Projects(solution).GetAwaiter().GetResult(); }
+            // Half written, or of another tool.
+            catch (Exception e) when (e is ToolException or IOException or UnauthorizedAccessException) { return []; }
+        }
     }
+
+    static string SourceOf(XElement package) => Uri.UnescapeDataString((string?)package.Attribute("Source") ?? "");
 
     IEnumerable<(XElement Element, string Path)> Listed =>
         Existing("Packages")?.Elements().Where(e => e.Attribute("Include") != null && e.Attribute("Path") != null)
             .Select(e => (e, System.IO.Path.GetFullPath(Uri.UnescapeDataString(((string)e.Attribute("Path")!).Replace("$(MSBuildThisFileDirectory)", "")), Directory))) ?? [];
 
-    static bool IsFrom(string source, string project) => Paths.Contains(source, project);
+    /// <summary>The listed checkout a project belongs to; of two inside each other, the inner one.</summary>
+    string? Owner(string project) => Sources.Where(s => Paths.Contains(s, project)).MaxBy(s => s.Length);
+
+    bool IsFrom(string source, string project) => Owner(project) is { } owner && Paths.Same(owner, source);
+
+    /// <summary>The packages listed from one checkout, with the project of each.</summary>
+    public IReadOnlyList<(string Id, string Project)> PackagesOf(string source) => Packages.Where(p => IsFrom(source, p.Project)).ToList();
 
     /// <summary>The checkouts whose solution or projects changed after they were read. A checkout that is switched off by <paramref name="chosen"/> does not count.</summary>
     public IReadOnlyList<string> Changed(IReadOnlySet<string>? chosen) =>
         (Existing("Sources")?.Elements().Where(e => e.Attribute("Include") != null) ?? []).Select(e => (Path: System.IO.Path.GetFullPath((string)e.Attribute("Include")!, Directory), Stamp: (string?)e.Attribute("Stamp")))
-            .Where(s => System.IO.Path.Exists(s.Path))
+            .Where(s => System.IO.Path.Exists(s.Path)).ToList()
             .Select(s => (s.Path, s.Stamp, Items: Listed.Where(l => IsFrom(s.Path, l.Path)).ToList()))
-            .Where(s => chosen == null || s.Items.Any(i => chosen.Contains((string)i.Element.Attribute("Include")!) || chosen.Contains(BySource((string?)i.Element.Attribute("Source") ?? ""))))
+            .Where(s => chosen == null || s.Items.Count == 0 || s.Items.Any(i => chosen.Contains((string)i.Element.Attribute("Include")!) || chosen.Contains(BySource(SourceOf(i.Element)))))
             .Where(s => s.Stamp != Stamp(s.Path, s.Items.Select(i => i.Path)))
             .Select(s => s.Path).ToList();
 
     /// <summary>What only names in this file, as it is written there; null: no choice.</summary>
     public IReadOnlySet<string>? Chosen =>
-        Existing("Only")?.Elements().Where(e => e.Name.LocalName == Choice).Select(e => (string?)e.Attribute("Include")).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Existing("Only")?.Elements().Where(e => (string?)e.Attribute(Off) == "").Select(e => (string?)e.Attribute("Update")).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Writes the packages again. Those of the checkouts in <paramref name="keep"/> stay as they are.</summary>
-    public void SetPackages(IReadOnlyList<SourceProject> projects, IReadOnlyList<string>? keep = null)
+    /// <summary>Writes the packages again. Those of the checkouts in <paramref name="keep"/> stay as they are. Of two with one id the checkout that is listed first gives it. <paramref name="read"/>: when reading began.</summary>
+    public void SetPackages(IReadOnlyList<SourceProject> projects, IReadOnlyList<string>? keep = null, DateTime? read = null)
     {
-        var kept = Listed.Where(l => keep?.Any(k => IsFrom(k, l.Path)) == true).Select(l => l.Element).ToList();
-        var wholeKept = Existing("Packages")?.Elements().Select(e => (string?)e.Attribute("Remove")).Where(r => r != null && kept.Any(k => r == BySource((string?)k.Attribute("Source") ?? ""))).ToList() ?? [];
+        bool Stays(string source) => keep?.Any(k => Paths.Same(k, source)) == true;
+        var old = Listed.Select(l => (l.Element, Owner: Owner(l.Path))).Where(l => l.Owner != null && Stays(l.Owner)).ToList();
+        var wholeKept = Existing("Packages")?.Elements().Select(e => (string?)e.Attribute("Remove")).OfType<string>().Where(r => old.Any(k => r == BySource(SourceOf(k.Element)))).ToList() ?? [];
+        var items = Sources.SelectMany(s => Stays(s) ? old.Where(o => Paths.Same(o.Owner!, s)).Select(o => o.Element) : projects.Where(p => IsFrom(s, p.Path)).Select(Item))
+            .DistinctBy(e => (string)e.Attribute("Include")!, StringComparer.OrdinalIgnoreCase).ToList();
         Existing("Packages")?.Remove();
+        if (items.Count > 0)
+        {
+            var group = Group("Packages");
+            // Another checkout of the same repository, listed above, gives way as a whole.
+            foreach (var remove in projects.Where(p => p.IsWholeCheckout).Select(p => BySource(p.Source)).Concat(wholeKept).Distinct(StringComparer.OrdinalIgnoreCase))
+                group.Add(new XElement(Package, new XAttribute("Remove", remove)));
+            group.Add(new XElement(Package, new XAttribute("Remove", string.Join(";", items.Select(i => (string)i.Attribute("Include")!)))));
+            group.Add(items);
+        }
         foreach (var source in Existing("Sources")?.Elements().Where(e => e.Attribute("Include") != null) ?? [])
         {
             var path = System.IO.Path.GetFullPath((string)source.Attribute("Include")!, Directory);
-            if (keep?.Any(k => Paths.Same(k, path)) != true && System.IO.Path.Exists(path)) source.SetAttributeValue("Stamp", Stamp(path, projects.Where(p => IsFrom(path, p.Path)).Select(p => p.Path)));
+            if (!Stays(path) && System.IO.Path.Exists(path)) source.SetAttributeValue("Stamp", Stamp(path, PackagesOf(path).Select(p => p.Project), read));
         }
-        if (projects.Count + kept.Count == 0) return;
-        var group = Group("Packages");
-        // Another checkout of the same repository, listed above, gives way as a whole.
-        foreach (var remove in projects.Where(p => p.IsWholeCheckout).Select(p => BySource(p.Source)).Concat(wholeKept).Distinct(StringComparer.OrdinalIgnoreCase))
-            group.Add(new XElement(Package, new XAttribute("Remove", remove!)));
-        group.Add(new XElement(Package, new XAttribute("Remove", string.Join(";", projects.Select(p => p.PackageId).Concat(kept.Select(k => (string)k.Attribute("Include")!))))));
-        group.Add(kept);
-        foreach (var project in projects)
-        {
-            var relative = Paths.Relative(Directory, project.Path);
-            var path = Escape(relative);
-            if (!System.IO.Path.IsPathRooted(relative)) path = "$(MSBuildThisFileDirectory)" + path;
-            var item = new XElement(Package, new XAttribute("Include", project.PackageId), new XAttribute("Path", path), new XAttribute("Source", Escape(project.Source)));
-            if (project.IsAnalyzer || project.HasAnalyzers) item.Add(new XAttribute("Kind", project.IsAnalyzer ? "Analyzer" : "WithAnalyzer"));
-            if (project.HasBuildFiles) item.Add(new XAttribute("Brings", "Build"));
-            // One attribute per family, because MSBuild compares one pair of frameworks at a time.
-            foreach (var framework in project.Frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries))
-                item.Add(new XAttribute(framework.StartsWith("netstandard", StringComparison.Ordinal) ? "Standard" : framework.Contains('.') ? "Core" : "Framework", framework));
-            if (project.Keep != null) item.Add(new XAttribute("Keep", project.Keep));
-            item.Add(new XAttribute("Condition", $"Exists('{path}')"));
-            group.Add(item);
-        }
+    }
+
+    XElement Item(SourceProject project)
+    {
+        var relative = Paths.Relative(Directory, project.Path);
+        var path = Escape(relative);
+        if (!System.IO.Path.IsPathRooted(relative)) path = "$(MSBuildThisFileDirectory)" + path;
+        var item = new XElement(Package, new XAttribute("Include", project.PackageId), new XAttribute("Path", path), new XAttribute("Source", Escape(project.Source)));
+        if (project.IsAnalyzer || project.HasAnalyzers) item.Add(new XAttribute("Kind", project.IsAnalyzer ? "Analyzer" : "WithAnalyzer"));
+        if (project.HasBuildFiles) item.Add(new XAttribute("Brings", "Build"));
+        // One attribute per family, because MSBuild compares one pair of frameworks at a time.
+        foreach (var framework in project.Frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            item.Add(new XAttribute(framework.StartsWith("netstandard", StringComparison.Ordinal) ? "Standard" : framework.Contains('.') ? "Core" : "Framework", framework));
+        if (project.Keep != null) item.Add(new XAttribute("Keep", project.Keep));
+        item.Add(new XAttribute("Condition", $"Exists('{path}')"));
+        return item;
     }
 
     /// <summary>The package ids this file lists, with the project each one points at.</summary>
@@ -219,13 +275,10 @@ internal sealed class LevelFile
     {
         Existing("Only")?.Remove();
         if (names.Count == 0) return;
-        const string chosen = Choice, others = "_DA_MonoRepoNotChosen";
         var group = Group("Only");
-        group.Add(new XElement(chosen, new XAttribute("Remove", $"@({chosen})")));
-        foreach (var (name, isSource) in names) group.Add(new XElement(chosen, new XAttribute("Include", isSource ? BySource(name) : name)));
-        group.Add(new XElement(others, new XAttribute("Remove", $"@({others})")),
-            new XElement(others, new XAttribute("Include", $"@({Package})"), new XAttribute("Exclude", $"@({chosen})")),
-            new XElement(Package, new XAttribute("Remove", $"@({others})")));
+        // Marked, not removed: a list below this one can choose again.
+        group.Add(new XElement(Package, new XAttribute("Update", $"@({Package})"), new XAttribute(Off, "true")));
+        foreach (var (name, isSource) in names) group.Add(new XElement(Package, new XAttribute("Update", isSource ? BySource(name) : name), new XAttribute(Off, "")));
     }
 
     public IReadOnlyList<string> Skipped => Existing("Skip")?.Elements().Select(e => (string?)e.Attribute("Remove")).OfType<string>().ToList() ?? [];

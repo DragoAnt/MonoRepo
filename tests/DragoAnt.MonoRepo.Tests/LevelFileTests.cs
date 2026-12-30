@@ -8,6 +8,25 @@ public sealed class LevelFileTests : IDisposable
     public LevelFileTests() => Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
     [Fact]
+    public void What_changes_while_a_checkout_is_read_is_read_again()
+    {
+        var root = Directory.CreateTempSubdirectory("da-monorepo-list-").FullName;
+        try
+        {
+            Feed.Write(root, "core/Core.slnx", "<Solution />");
+            var file = LevelFile.Open(LevelFile.Of(root));
+            file.AddSource(Path.Combine(root, "core"));
+            var written = File.GetLastWriteTimeUtc(Path.Combine(root, "core/Core.slnx"));
+
+            file.SetPackages([], read: written.AddSeconds(1));
+            Assert.Empty(file.Changed(null));
+            file.SetPackages([], read: written.AddSeconds(-1));
+            Assert.Single(file.Changed(null));
+        }
+        finally { Workspace.Delete(root); }
+    }
+
+    [Fact]
     public void What_a_person_wrote_stays()
     {
         File.WriteAllText(FilePath, "<Project><!-- mine --><PropertyGroup><Mine>1</Mine></PropertyGroup><ItemGroup><DA_MonoRepoPackage Remove=\"X\" /></ItemGroup></Project>");

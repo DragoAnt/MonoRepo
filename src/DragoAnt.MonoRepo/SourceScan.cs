@@ -10,11 +10,12 @@ internal static class SourceScan
 {
     internal static readonly string[] Extensions = [".csproj", ".fsproj", ".vbproj"];
 
-    public static (IReadOnlyList<SourceProject> Projects, IReadOnlyList<string> Notes) Run(string source)
+    /// <summary>Unread: the projects MSBuild could not read.</summary>
+    public static (IReadOnlyList<SourceProject> Projects, IReadOnlyList<string> Notes, IReadOnlyList<string> Unread) Run(string source)
     {
         var root = File.Exists(source) ? Path.GetDirectoryName(source)! : source;
         var files = File.Exists(source) ? [source] : Find(source).ToList();
-        if (files.Count == 0) throw new ToolException($"{source} has no project");
+        if (files.Count == 0) throw new NoProjectException($"{source} has no project");
         var name = Git.RepositoryName(root) ?? new DirectoryInfo(root).Name;
 
         var scratch = Directory.CreateTempSubdirectory("da-monorepo-");
@@ -25,7 +26,8 @@ internal static class SourceScan
             if (described.Count == 0) throw new ToolException($"MSBuild could not read the projects of {source}:{Environment.NewLine}{output.Trim()}");
 
             var notes = new List<string>();
-            foreach (var file in files.Where(f => !described.Any(d => Paths.Same(d[0], f))))
+            var unread = files.Where(f => !described.Any(d => Paths.Same(d[0], f))).ToList();
+            foreach (var file in unread)
                 notes.Add($"{Paths.Relative(root, file)} is left out: MSBuild could not read it{FirstError(output, file)}");
 
             var projects = new List<SourceProject>();
@@ -42,7 +44,7 @@ internal static class SourceScan
                 if (d[15].Length > 0 && projects[^1].Keep == null)
                     notes.Add($"{d[1]} adds files to its package while it is packed; what is more than its assembly, analyzers and build files is missing from source");
             }
-            return (projects.OrderBy(p => p.PackageId, StringComparer.OrdinalIgnoreCase).ToList(), notes);
+            return (projects.OrderBy(p => p.PackageId, StringComparer.OrdinalIgnoreCase).ToList(), notes, unread);
         }
         finally { scratch.Delete(true); }
 
@@ -101,15 +103,17 @@ internal static class SourceScan
         output.Split('\n').FirstOrDefault(l => l.Contains("error", StringComparison.Ordinal) && l.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)) is { } line
             ? $" ({line.Trim()})" : "";
 
-    internal static IEnumerable<string> Find(string directory)
+    /// <summary>The projects below a folder. <paramref name="readable"/>: without the folders that this user may not read.</summary>
+    internal static IEnumerable<string> Find(string directory, bool readable = false)
     {
-        foreach (var file in Directory.EnumerateFiles(directory).Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
+        var options = new EnumerationOptions { IgnoreInaccessible = readable, AttributesToSkip = 0 };
+        foreach (var file in Directory.EnumerateFiles(directory, "*", options).Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
             yield return Path.GetFullPath(file);
-        foreach (var child in new DirectoryInfo(directory).EnumerateDirectories())
+        foreach (var child in new DirectoryInfo(directory).EnumerateDirectories("*", options))
         {
             // A folder with its own .git is another checkout: a worktree, a submodule, a clone.
             if (child.Name is "bin" or "obj" or "node_modules" || child.Name.StartsWith('.') || child.LinkTarget != null || Path.Exists(Path.Combine(child.FullName, ".git"))) continue;
-            foreach (var file in Find(child.FullName)) yield return file;
+            foreach (var file in Find(child.FullName, readable)) yield return file;
         }
     }
 }

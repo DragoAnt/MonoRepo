@@ -1,7 +1,28 @@
 namespace DragoAnt.MonoRepo;
 
 /// <summary>A problem the user can fix; its message is all they see.</summary>
-internal sealed class ToolException(string message) : Exception(message);
+internal class ToolException(string message) : Exception(message);
+
+/// <summary>A checkout without a .NET project.</summary>
+internal sealed class NoProjectException(string message) : ToolException(message);
+
+internal static class Files
+{
+    /// <summary>Tries again while another process has the file.</summary>
+    public static T Retry<T>(Func<T> action, TimeSpan limit, Action? waiting = null)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try { return action(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && watch.Elapsed < limit)
+            {
+                if (watch.Elapsed > TimeSpan.FromSeconds(1)) { waiting?.Invoke(); waiting = null; }
+                Thread.Sleep(50);
+            }
+        }
+    }
+}
 
 internal static class Paths
 {
