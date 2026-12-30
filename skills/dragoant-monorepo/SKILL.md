@@ -37,10 +37,12 @@ The build takes what is on the disk in the listed folder: the checked-out branch
 | **the user's checkouts**, side by side, on the branches they have open | `cd <folder above them>`, `da-monorepo add <checkout>... --at .`, then `da-monorepo dotnet build` in the consumer |
 | **a task folder with worktrees** | the same in the task folder: `da-monorepo add <worktree>... --at .` |
 | the repositories are in different places | `cd <consumer>`, `da-monorepo add <checkout>...`: a list in this repository only |
-| every repository of the machine | only when the user asks: `da-monorepo add <checkout> --global`. It is the same folder, `.da-monorepo`, in the local application data of the user (`%LOCALAPPDATA%`, `~/.local/share`), and read first everywhere |
+| every repository of the machine | only when the user asks: `da-monorepo add <checkout> --global`. It is the same folder, `.da-monorepo`, in the local application data of the user (`%LOCALAPPDATA%`, `~/.local/share`, on macOS `~/Library/Application Support`), and read first everywhere |
 | one repository needs something else than the list above it | in that repository: `skip`, `add` or `clear`; the nearer list wins |
 | worktrees, and the user has a global list | the same; the worktree replaces the checkout of the same repository, the rest of the list still counts |
 | worktrees that must not see the global list | `da-monorepo clear --at .` in the task folder first |
+| everything is listed, and this task needs a part of it | `da-monorepo only <package or source>...`, with the same `--at`; the next `only` replaces it, `only --undo` takes all again. `status --json` has what is switched off in `off` |
+| the whole folder should be listed | `da-monorepo add --all --at .` takes every git checkout directly in it; many repositories take a minute or two |
 | one package must stay a package for all of them | `da-monorepo skip <package>`, with the same `--at` |
 
 Never change the branch of the user's checkout to test something: add a worktree.

@@ -17,6 +17,7 @@ internal sealed class Status(string current, TextWriter output)
 
         var files = Files(directory);
         var pool = MsBuild.PoolAt(directory);
+        var off = MsBuild.PoolAt(directory, true).Packages.Where(p => !pool.Packages.Any(u => u.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase))).ToList();
         var problems = Problems(files).ToList();
         var swapped = project != null ? MsBuild.SwappedIn(project, current) : null;
         var plain = project != null ? MsBuild.SwappedIn(project, null) : null;
@@ -38,6 +39,7 @@ internal sealed class Status(string current, TextWriter output)
                 ToolVersion = Program.Version,
                 Files = files.Select(f => f.Path),
                 Packages = pool.Packages.Select(p => new { p.Id, p.Project, p.Source, Analyzer = p.Kind == "Analyzer", Keep = p.Keep.Length > 0 ? p.Keep : null, p.File }),
+                Off = off.Select(p => new { p.Id, p.Source }),
                 Project = project,
                 Swapped = swapped?.Select(p => new { p.Id, p.Project }),
                 SwappedByPlainDotnet = plain?.Select(p => new { p.Id, p.Project }),
@@ -56,6 +58,7 @@ internal sealed class Status(string current, TextWriter output)
         if (pool.Packages.Count == 0) Section("Packages", [], "none");
         foreach (var source in pool.Packages.GroupBy(p => p.Source))
             Section(source.Key.Length > 0 ? $"Packages of {source.Key}" : "Packages", source.Select(p => (p.Id, p.Keep.Length > 0 ? $"stays a package: {p.Keep}" : p.Project)), "");
+        if (off.Count > 0) Section("Listed, but packages here (only, skip)", off.GroupBy(p => p.Source).Select(s => (s.Key.Length > 0 ? s.Key : "no source", s.Count() is 1 ? s.First().Id : $"{s.Count()} packages")), "");
         if (swapped != null) Section($"{Path.GetFileName(project)} uses from source, built with da-monorepo dotnet in {current}", swapped.Select(p => (p.Id, p.Project)), "nothing");
         if (plain != null) Section($"{Path.GetFileName(project)} uses from source, built with plain dotnet or an IDE", plain.Select(p => (p.Id, p.Project)), "nothing");
         if (variables.Count > 0) Section("Environment variables that count", variables.Select(v => (v, "")), "");

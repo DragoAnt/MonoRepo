@@ -4,7 +4,9 @@
 
 First version. After 0.1.0-beta.1:
 
-- **Breaking:** everything local has one name. The folder is `.da-monorepo`, the second solution `<name>.da-monorepo.slnx`, and the global list is in `.da-monorepo` in the local application data. Delete the old folders `.monorepo` and `~/.dragoant`, and run `add` again.
+- **Breaking:** everything local has one name. The folder is `.da-monorepo`, the second solution `<name>.da-monorepo.slnx`, and the global list is in `.da-monorepo` in the local application data. Delete the old folders `.monorepo` and `~/.dragoant`, and run `add` again, `install` too when it was installed, and `slnx` for the second solution.
+- `add --all` lists every checkout of a folder, and `only` chooses among them for a task.
+- A list above the global one counts too, and a comma in a path does not stop `pack`.
 
 What it does:
 

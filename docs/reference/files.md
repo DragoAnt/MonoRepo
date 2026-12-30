@@ -48,6 +48,7 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
   </ItemGroup>
   <ItemGroup Label="Packages">…</ItemGroup>         <!-- written again by add, remove and sync -->
   <ItemGroup Label="Use">…</ItemGroup>              <!-- use, unuse -->
+  <ItemGroup Label="Only">…</ItemGroup>             <!-- only -->
   <ItemGroup Label="Skip">…</ItemGroup>             <!-- skip, unskip -->
   <ItemGroup Label="Attach">…</ItemGroup>           <!-- attach, detach -->
 </Project>

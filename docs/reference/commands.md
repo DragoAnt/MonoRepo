@@ -7,10 +7,12 @@
 | Command | What it does |
 | --- | --- |
 | `add <checkout>...` | lists the packages of a checkout, or of one project file |
+| `add --all` | lists every git checkout that is directly in the folder and makes a package |
 | `remove <checkout>...` | takes a checkout out again |
 | `sync` | reads the listed checkouts again |
 | `skip <package or source>...` | keeps a package, or every package of a source, as a package here |
 | `unskip <package or source>...` | undoes `skip` |
+| `only <package or source>...` | of everything listed, takes only these from source; the next `only` replaces the choice, `only --undo` takes all again |
 | `use <package>...` | takes a package from source although it brings more than its assembly |
 | `unuse <package>...` | undoes `use` |
 | `attach <package> --to <project>` | gives a project the source of a package that only another package brings |

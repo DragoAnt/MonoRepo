@@ -29,6 +29,17 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         return 0;
     }
 
+    /// <summary>Every git checkout directly in the folder of the list that makes a package.</summary>
+    public int AddAll()
+    {
+        var file = LevelFile.Open(FilePath);
+        var checkouts = Directory.GetDirectories(file.Level).Where(d => Path.Exists(Path.Combine(d, ".git"))).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (checkouts.Count == 0) throw new ToolException($"{file.Level} has no git checkout directly in it");
+        foreach (var checkout in checkouts) file.AddSource(checkout);
+        Read(file, dropEmpty: checkouts);
+        return 0;
+    }
+
     public int Remove(IReadOnlyList<string> checkouts)
     {
         var file = Existing();
@@ -44,27 +55,41 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         return 0;
     }
 
-    void Read(LevelFile file, IReadOnlyList<string>? added = null)
+    void Read(LevelFile file, IReadOnlyList<string>? added = null, IReadOnlyList<string>? dropEmpty = null)
     {
         // MSBuild reads these in a path, and would find no list or another one.
         if (new[] { ";", "@(" }.FirstOrDefault(file.Level.Contains) is { } sign)
             throw new ToolException($"MSBuild cannot use a list below a folder with '{sign}' in its name: {file.Level}");
         var projects = new List<SourceProject>();
         var notes = new List<string>();
-        foreach (var source in file.Sources)
+        var sources = file.Sources;
+        var scans = new (IReadOnlyList<SourceProject> Projects, IReadOnlyList<string> Notes, ToolException? Problem)[sources.Count];
+        // MSBuild uses the processors by itself; a few at a time only fill its pauses.
+        Parallel.For(0, sources.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
+            if (!Path.Exists(sources[i])) return;
+            try { scans[i] = (SourceScan.Run(sources[i]) is var (projects, notes) ? projects : [], notes, null); }
+            catch (ToolException e) { scans[i] = ([], [], e); }
+        });
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
             if (!Path.Exists(source))
             {
                 notes.Add($"{source} does not exist any more; its packages are dropped. da-monorepo remove takes it out");
                 continue;
             }
-            IReadOnlyList<SourceProject> found;
-            IReadOnlyList<string> said;
-            try { (found, said) = SourceScan.Run(source); }
-            // One that was listed before must not stand in the way of the others.
-            catch (ToolException e) when (added?.Any(a => Paths.Same(a, source)) != true)
+            var (found, said, problem) = scans[i];
+            if (found.Count == 0 && dropEmpty?.Any(d => Paths.Same(d, source)) == true)
             {
-                notes.Add($"{e.Message}; its packages are dropped. da-monorepo sync reads it again");
+                file.RemoveSource(source);
+                continue;
+            }
+            if (problem != null)
+            {
+                if (added?.Any(a => Paths.Same(a, source)) == true) throw problem;
+                // One that was listed before must not stand in the way of the others.
+                notes.Add($"{problem.Message}; its packages are dropped. da-monorepo sync reads it again");
                 continue;
             }
             notes.AddRange(said);
@@ -93,21 +118,37 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Skip(IReadOnlyList<string> names)
     {
         var file = LevelFile.Open(FilePath);
-        var pool = MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages;
+        var pool = Listed(file);
         foreach (var name in names)
         {
             if (file.Skips(name)) continue;
-            // A source is owner/name; its last part is enough.
-            var source = pool.Select(p => p.Source).FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase) || s.EndsWith('/' + name, StringComparison.OrdinalIgnoreCase));
-            var isSource = !pool.Any(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (isSource && source == null)
-                throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
-            file.Skip(isSource ? source! : name, isSource);
+            var (found, isSource) = Find(pool, name);
+            file.Skip(found, isSource);
             output.WriteLine($"{name} stays a package under {file.Level}");
         }
         file.Save();
         return 0;
     }
+
+    public int Only(IReadOnlyList<string> names)
+    {
+        var file = names.Count > 0 ? LevelFile.Open(FilePath) : Existing();
+        var pool = Listed(file);
+        var chosen = names.Select(n => Find(pool, n)).Distinct().ToList();
+        file.Only(chosen);
+        file.Save();
+        output.WriteLine(chosen.Count > 0 ? $"From source under {file.Level}: only {string.Join(", ", chosen.Select(c => c.Name))}" : $"From source under {file.Level}: everything that is listed");
+        return 0;
+    }
+
+    /// <summary>Everything listed for a folder, also what is switched off there.</summary>
+    IReadOnlyList<PoolPackage> Listed(LevelFile file) => MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current, true).Packages;
+
+    /// <summary>A package by its id, or a source by its name, owner/name, or the last part of it.</summary>
+    static (string Name, bool IsSource) Find(IReadOnlyList<PoolPackage> pool, string name) =>
+        pool.FirstOrDefault(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } package ? (package.Id, false)
+        : pool.Select(p => p.Source).FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase) || s.EndsWith('/' + name, StringComparison.OrdinalIgnoreCase)) is { Length: > 0 } source ? (source, true)
+        : throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
 
     public int Unskip(IReadOnlyList<string> names)
     {

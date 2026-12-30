@@ -62,4 +62,16 @@ public sealed class PackCommandTests(Feed feed)
         w.Write("core/Acme.Core/Core.cs", """namespace Acme; public static class Core { public static string Other => "core"; }""");
         Assert.Contains("CP0002", w.ToolFails(1, "app", "pack", "App"));
     }
+
+    [Fact]
+    public void A_comma_in_the_path_is_part_of_it()
+    {
+        using var w = PackChain.Create(feed);
+        w.WriteApp(folder: "Smith, John's/app");
+        w.Tool("Smith, John's/app", "add", "../../core", "../../lib", "--at", ".");
+
+        w.Tool("Smith, John's/app", "pack", "App");
+
+        Assert.Equal("lib-source+core-source", w.RunApp("Smith, John's/app"));
+    }
 }

@@ -9,10 +9,14 @@
     <DA_MonoRepoGlobalFile Condition="'$(DA_MonoRepoGlobalFile)'==''">$([System.Environment]::GetFolderPath(SpecialFolder.LocalApplicationData, SpecialFolderOption.DoNotVerify))/.da-monorepo/Directory.MonoRepo.props</DA_MonoRepoGlobalFile>
     <DA_MonoRepoGlobalFile>$([MSBuild]::NormalizePath('$(DA_MonoRepoGlobalFile)'))</DA_MonoRepoGlobalFile>
     <_DA_MonoRepoList>.da-monorepo/Directory.MonoRepo.props</_DA_MonoRepoList>
+    <!-- A folder can be below the global list, as the one for temporary files is. That list is read anyway, so whoever finds it on
+         the way up goes on with the next one above it. The list files use this property too. -->
+    <_DA_MonoRepoOverGlobal>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoGlobalFile)))))))</_DA_MonoRepoOverGlobal>
+    <_DA_MonoRepoOverGlobal Condition="'$(_DA_MonoRepoOverGlobal)'!=''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(_DA_MonoRepoOverGlobal)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoOverGlobal>
+    <_DA_MonoRepoOverGlobal Condition="'$(_DA_MonoRepoOverGlobal)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoOverGlobal)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoOverGlobal>
     <_DA_MonoRepoNearest>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoNearest>
     <_DA_MonoRepoNearest Condition="'$(_DA_MonoRepoNearest)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoNearest)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoNearest>
-    <!-- A project below the global list, as in the folder for temporary files: it is read anyway. -->
-    <_DA_MonoRepoNearest Condition="'$(_DA_MonoRepoNearest)'=='$(DA_MonoRepoGlobalFile)'"></_DA_MonoRepoNearest>
+    <_DA_MonoRepoNearest Condition="'$(_DA_MonoRepoNearest)'=='$(DA_MonoRepoGlobalFile)'">$(_DA_MonoRepoOverGlobal)</_DA_MonoRepoNearest>
   </PropertyGroup>
 
   <!-- The solution that da-monorepo slnx wrote is a switch of its own: its projects, and those they reference, are built from source.
@@ -21,7 +25,7 @@
     <_DA_MonoRepoAsked>true</_DA_MonoRepoAsked>
     <_DA_MonoRepoStart>$([MSBuild]::GetDirectoryNameOfFileAbove('$(SolutionDir)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoStart>
     <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='' AND '$(_DA_MonoRepoStart)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoStart)', '$(_DA_MonoRepoList)'))</DA_MonoRepoFile>
-    <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='$(DA_MonoRepoGlobalFile)'"></DA_MonoRepoFile>
+    <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='$(DA_MonoRepoGlobalFile)'">$(_DA_MonoRepoOverGlobal)</DA_MonoRepoFile>
   </PropertyGroup>
 
   <!-- DA_MonoRepoFile is the file, in .da-monorepo/, of the folder a build starts in. A project below it finds it, or a nearer one, by itself;

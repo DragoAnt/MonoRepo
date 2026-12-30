@@ -39,7 +39,7 @@ The tests build a chain with each .NET SDK from 10 on, with and without the inst
 | the `PackageReference` is removed, a `ProjectReference` takes its `PrivateAssets`, `IncludeAssets`, `ExcludeAssets` and `Aliases` | the switch itself |
 | every assembly the package has in `analyzers/` goes to the compiler: generator, analyzer, code fixer, their helpers | its package does the same |
 | the `build/` files of the source are imported through `obj/`, as NuGet does | options such as `CompilerVisibleProperty` reach the generator |
-| the lock file is `obj/monorepo.packages.lock.json`, and locked mode is off | the committed one stays as it is. This holds for every project of the build, so do not use a build with the switch on to check locked mode |
+| the lock file is `obj/da-monorepo.packages.lock.json`, and locked mode is off | the committed one stays as it is. This holds for every project of the build, so do not use a build with the switch on to check locked mode |
 | the assembly version of a source project is `9999.0.0.0`, unless the project sets one | .NET refuses an assembly older than the one a package was compiled against, and a checkout often builds as `1.0.0` |
 | `dotnet pack` is an error, and packing during a build is off | the package would depend on versions nobody else has |
 | projects outside the solution get the solution's configuration | MSBuild would build them as Debug in a Release build |

@@ -4,7 +4,7 @@
        one removes it. It also copies this file into obj/, where MSBuild reads it without da-monorepo, because a later
        dotnet pack with the option no-build may come from anywhere. -->
   <PropertyGroup>
-    <_DA_MonoRepoMarks>$(MSBuildProjectExtensionsPath)monorepo.built/</_DA_MonoRepoMarks>
+    <_DA_MonoRepoMarks>$(MSBuildProjectExtensionsPath)da-monorepo.built/</_DA_MonoRepoMarks>
   </PropertyGroup>
 
   <Target Name="DA_MonoRepoForgetSourceBuild" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DA_MonoRepoLoaded);$(DA_MonoRepoEnabled)'!='true;true'">

@@ -18,7 +18,7 @@ It is the same folder, `.da-monorepo`, in the local application data of the user
 | System | Place |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\.da-monorepo` |
-| Linux | `~/.local/share/.da-monorepo` |
+| Linux | `~/.local/share/.da-monorepo`, or below `$XDG_DATA_HOME` when that is set |
 | macOS | `~/Library/Application Support/.da-monorepo` |
 
 The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place.

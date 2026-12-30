@@ -68,8 +68,9 @@ The command line wins over `Directory.Build.props`, and that wins over a folder'
 | --- | --- |
 | the repositories in one folder, or the worktrees of a task | `da-monorepo add Core Lib --at .`, in that folder |
 | only one repository | `da-monorepo add ../Core`, in the repository |
-| every repository of the machine | `da-monorepo add /src/Core --global`, stored in the application data of the user |
+| every repository of the machine | `da-monorepo add /src/Core --global`, stored in the local application data of the user |
 | a worktree of `Core` here, the global checkout elsewhere | `da-monorepo add ./Core --at .`: another checkout of the same repository replaces the one from above |
+| every checkout of a folder listed, and for each task only some from source | `da-monorepo add --all --at .`, then `da-monorepo only Core Lib --at .` |
 | one package or one repository as a package after all | `da-monorepo skip Acme.Core`, or `da-monorepo skip <source>` with a name from the first column of what `add` prints |
 | no package from above | `da-monorepo clear` |
 

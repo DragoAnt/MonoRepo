@@ -29,6 +29,30 @@ da-monorepo dotnet build
 
 List every checkout of the chain, once. `Billing` uses the same list without another command, and no clean-up of a repository deletes it.
 
+## Another choice for each task
+
+List everything once, and say for each task what comes from source. All other packages come from the feed:
+
+```sh
+cd /src
+da-monorepo add --all --at .           # every checkout directly in /src
+
+da-monorepo only Core Lib --at .       # this task
+da-monorepo only Billing --at .        # the next one; it replaces the choice
+da-monorepo only --undo --at .         # everything that is listed
+```
+
+A name is a package, or a source from the first column of what `add` prints; its last part is enough. `da-monorepo status` shows what is listed and switched off.
+
+To have two tasks at the same time, give each a folder with [worktrees](./work-in-worktrees.md) and a list of its own.
+
+| You want | Do |
+| --- | --- |
+| one package or repository off | `da-monorepo skip <name> --at .`, and `unskip` |
+| all but a few off | `da-monorepo only <name>... --at .` |
+| packages for one build | plain `dotnet build`, or open the original solution |
+| nothing from source any more | delete the folder `.da-monorepo` |
+
 ## Something else in one repository
 
 A repository can have a list of its own. The upper one is read first, and the nearer one changes it:
@@ -37,6 +61,7 @@ A repository can have a list of its own. The upper one is read first, and the ne
 | --- | --- |
 | `Core` as a package, the rest from source | `da-monorepo skip Acme.Core` |
 | one more checkout | `da-monorepo add ../Tax` |
+| only some of what is listed above | `da-monorepo only Lib` |
 | nothing from above | `da-monorepo clear` |
 
 Build such a repository with `da-monorepo dotnet`, started in it: then `Lib` and `Core` follow the list of `Shop` too. With a plain `dotnet build` each project follows the list nearest to itself; when two disagree about a package, the build stops with [`DAMR006`](../reference/codes.md#damr006).

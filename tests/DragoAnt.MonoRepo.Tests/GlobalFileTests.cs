@@ -30,16 +30,25 @@ public sealed class GlobalFileTests(Feed feed)
         Directory.CreateDirectory(w.At("data"));
         w.WriteApp(folder: "data/temp/app");
         w.Tool(".", "add", "core", "--global");
+        w.Write("two/Acme.Two/Acme.Two.csproj", w.Read("core/Acme.Core/Acme.Core.csproj"));
+        w.Tool(".", "add", "two", "--at", ".");
         w.Tool("data/temp/app", "add", "../../../lib", "--at", ".");
 
         Assert.DoesNotContain("MSB4011", w.Tool("data/temp/app", "dotnet", "build", "App", "-tl:off"));
         Assert.Equal("lib-source+core-source", w.RunApp("data/temp/app"));
         using var json = System.Text.Json.JsonDocument.Parse(w.Tool("data/temp/app", "status", "--json"));
-        Assert.Equal(2, json.RootElement.GetProperty("files").GetArrayLength());
+        // The global one, the one above it, and its own: the tool and a build agree.
+        Assert.Equal(3, json.RootElement.GetProperty("files").GetArrayLength());
+        var project = "-getItem:DA_MonoRepoPackage";
+        Assert.Contains("Acme.Two", w.Tool("data/temp/app", "dotnet", "msbuild", "App", project));
+
         // Without a list of its own.
         w.Tool("data/temp/app", "remove", "../../../lib", "--at", ".");
         Directory.Delete(w.At("data/temp/app/.da-monorepo"), true);
         Assert.DoesNotContain("MSB4011", w.Tool("data/temp/app", "dotnet", "build", "App", "-tl:off"));
+        Assert.Contains("Acme.Two", w.Tool("data/temp/app", "dotnet", "msbuild", "App", project));
+        w.Tool("data/temp/app", "install");
+        Assert.Contains("Acme.Two", w.Dotnet("data/temp/app", "msbuild", "App", project, "-p:DA_MonoRepoEnabled=true"));
     }
 
     [Fact]

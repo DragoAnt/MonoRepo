@@ -6,7 +6,7 @@
   <PropertyGroup>
     <!-- The committed lock file stays as it is: this build's graph has projects where it lists packages. -->
     <RestoreLockedMode>false</RestoreLockedMode>
-    <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)monorepo.packages.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)da-monorepo.packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
 
   <Target Name="DA_MonoRepoCheckFormat" BeforeTargets="CollectPackageReferences;ResolveProjectReferences">
@@ -33,7 +33,7 @@
   <!-- build/ files find their neighbours by relative path, so everything packed but assemblies is laid out as in the package. -->
   <Target Name="DA_MonoRepoStageBuildFiles" DependsOnTargets="_DA_MonoRepoPacked" Returns="@(_DA_MonoRepoStagedImport)">
     <PropertyGroup>
-      <_DA_MonoRepoStage>$(MSBuildProjectExtensionsPath)monorepo/</_DA_MonoRepoStage>
+      <_DA_MonoRepoStage>$(MSBuildProjectExtensionsPath)da-monorepo/</_DA_MonoRepoStage>
     </PropertyGroup>
     <ItemGroup>
       <_DA_MonoRepoStaged Include="@(_DA_MonoRepoPackedAs->'%(From)')" Condition="'%(Ext)'!='.dll' AND '%(Ext)'!='.pdb' AND '%(Ext)'!='.exe' AND Exists('%(From)')" />

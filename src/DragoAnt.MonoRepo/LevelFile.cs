@@ -10,7 +10,7 @@ internal sealed class LevelFile
     public const string LocalFolder = ".da-monorepo";
     const string Package = "DA_MonoRepoPackage";
     const string Switch = "DA_MonoRepoEnabled";
-    static readonly string[] GroupOrder = ["Clear", "Sources", "Packages", "Use", "Skip", "Attach"];
+    static readonly string[] GroupOrder = ["Clear", "Sources", "Packages", "Use", "Only", "Skip", "Attach"];
 
     readonly XDocument _document;
 
@@ -57,7 +57,7 @@ internal sealed class LevelFile
             root.Add(new XElement("PropertyGroup", new XAttribute("Label", "Above"),
                 new XElement(above, $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))"),
                 new XElement(above, new XAttribute("Condition", $"'$({above})'!=''"), $"$([MSBuild]::NormalizePath('$({above})', '{LocalFolder}/{FileName}'))"),
-                new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(DA_MonoRepoGlobalFile)'"), "")));
+                new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(DA_MonoRepoGlobalFile)'"), "$(_DA_MonoRepoOverGlobal)")));
             root.Add(new XElement("Import", new XAttribute("Project", $"$({above})"), new XAttribute("Condition", $"'$({above})'!=''")));
         }
         return new LevelFile(path, new XDocument(root));
@@ -78,6 +78,8 @@ internal sealed class LevelFile
     {
         if (Existing(label) is { } found) return found;
         var group = new XElement("ItemGroup", new XAttribute("Label", label));
+        // So that the tool can ask for everything that is listed.
+        if (label is "Only" or "Skip") group.Add(new XAttribute("Condition", $"'$({MsBuild.ListAll})'!='true'"));
         // The order counts: Clear drops what came from above, Packages adds, Skip removes again.
         var before = GroupOrder.TakeWhile(l => l != label).Reverse().Select(Existing).FirstOrDefault(g => g != null);
         var after = GroupOrder.SkipWhile(l => l != label).Skip(1).Select(Existing).FirstOrDefault(g => g != null);
@@ -169,6 +171,20 @@ internal sealed class LevelFile
 
     /// <summary>False: a file written by hand that ends the chain.</summary>
     public bool ReadsAbove => Root.Elements("Import").Any() || Paths.Same(Path, GlobalPath);
+
+    /// <summary>Of everything listed here and above, only these count; none: all of it.</summary>
+    public void Only(IReadOnlyList<(string Name, bool IsSource)> names)
+    {
+        Existing("Only")?.Remove();
+        if (names.Count == 0) return;
+        const string chosen = "_DA_MonoRepoOnly", others = "_DA_MonoRepoNotChosen";
+        var group = Group("Only");
+        group.Add(new XElement(chosen, new XAttribute("Remove", $"@({chosen})")));
+        foreach (var (name, isSource) in names) group.Add(new XElement(chosen, new XAttribute("Include", isSource ? BySource(name) : name)));
+        group.Add(new XElement(others, new XAttribute("Remove", $"@({others})")),
+            new XElement(others, new XAttribute("Include", $"@({Package})"), new XAttribute("Exclude", $"@({chosen})")),
+            new XElement(Package, new XAttribute("Remove", $"@({others})")));
+    }
 
     public IReadOnlyList<string> Skipped => Existing("Skip")?.Elements().Select(e => (string?)e.Attribute("Remove")).OfType<string>().ToList() ?? [];
 

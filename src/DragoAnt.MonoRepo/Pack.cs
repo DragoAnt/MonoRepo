@@ -179,7 +179,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     {
         var made = Path.Combine(_cache, "new", package.Id);
         var directory = Path.GetDirectoryName(package.Project)!;
-        var (exit, said, error) = MsBuild.Capture(directory, ["pack", package.Project, "-c", "Release", "-o", made, "--nologo", "-tl:off", "-p:DA_MonoRepoEnabled=false", .. release == null ? Array.Empty<string>() : [$"-p:Version={release}"]], Environment(null));
+        var (exit, said, error) = MsBuild.Capture(directory, ["pack", package.Project, "-c", "Release", $"-p:PackageOutputPath={SourceScan.Escape(made)}", "--nologo", "-tl:off", "-p:DA_MonoRepoEnabled=false", .. release == null ? Array.Empty<string>() : [$"-p:Version={release}"]], Environment(null));
         if (exit != 0)
             throw new ToolException($"{package.Id} does not pack. It is built with the package versions it asks for: raise them if it needs something new.\n{(said + error).Trim()}");
         var file = Directory.GetFiles(made, "*.nupkg").Where(f => !f.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase)).ToList() is [var one] ? one

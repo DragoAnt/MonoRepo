@@ -4,8 +4,11 @@ internal static class Program
 {
     const string Usage = """
 usage: da-monorepo add | remove <checkout>... [--at <dir> | --global]
+       da-monorepo add --all [--at <dir>]
        da-monorepo sync [--at <dir> | --global]
        da-monorepo skip | unskip <package or source>... [--at <dir> | --global]
+       da-monorepo only <package or source>... [--at <dir> | --global]
+       da-monorepo only --undo [--at <dir> | --global]
        da-monorepo use | unuse <package>... [--at <dir> | --global]
        da-monorepo attach | detach <package> --to <project>
                                   [--at <dir> | --global]
@@ -29,11 +32,14 @@ Example:
   da-monorepo dotnet build
 
 Which packages:
-  add      lists the packages of a checkout, or of one project file.
+  add      lists the packages of a checkout, or of one project file. --all
+           takes every git checkout that is directly in the folder.
   remove   takes a checkout out again.
   sync     reads the listed checkouts again, after a project was added, renamed
            or moved in one.
   skip     keeps a package, or every package of a source, as a package here.
+  only     of everything listed, takes only these from source, until the next
+           only. --undo takes all again. For one task after the other.
   use      takes a package from source although it brings native or content
            files; that part is missing then.
   attach   gives a project the source of a package that only another package
@@ -69,9 +75,9 @@ See:
 
 Everything local is in one folder, .da-monorepo, which hides itself from git.
 The list in it works like nuget.config: every .da-monorepo from a project's
-folder up counts, and the nearest wins. The global one, in the application data
-of the user, comes first. --at names the folder it is in; default: the root of
-the current git checkout.
+folder up counts, and the nearest wins. The global one, in the local application
+data of the user, comes first. --at names the folder it is in; default: the
+root of the current git checkout.
 
 Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
 dotnet returns the exit code of dotnet.
@@ -121,7 +127,9 @@ Docs: https://dragoant.github.io/MonoRepo/
         const string level = "--at --global";
         (string Options, int Least, int Most)? takes = args[0] switch
         {
-            "add" or "remove" or "skip" or "unskip" or "use" or "unuse" => (level, 1, int.MaxValue),
+            "add" => ($"{level} --all", args.Contains("--all") ? 0 : 1, args.Contains("--all") ? 0 : int.MaxValue),
+            "only" => ($"{level} --undo", args.Contains("--undo") ? 0 : 1, args.Contains("--undo") ? 0 : int.MaxValue),
+            "remove" or "skip" or "unskip" or "use" or "unuse" => (level, 1, int.MaxValue),
             "sync" or "enable" or "disable" => (level, 0, 0),
             "clear" => ("--at --undo", 0, 0),
             "attach" or "detach" => ($"{level} --to", 1, 1),
@@ -149,6 +157,7 @@ Docs: https://dragoant.github.io/MonoRepo/
         if (names.Count < takes.Value.Least) return Wrong($"{args[0]} needs a name");
         if (names.Count > takes.Value.Most) return Wrong($"{args[0]} does not take '{names[takes.Value.Most]}'");
         if (options.ContainsKey("--at") && options.ContainsKey("--global")) return Wrong("--at and --global exclude each other");
+        if (options.ContainsKey("--all") && options.ContainsKey("--global")) return Wrong("--all and --global exclude each other");
         if (args[0] is "attach" or "detach" && !options.ContainsKey("--to")) return Wrong($"{args[0]} needs --to <project name>");
 
         if (options.TryGetValue("--at", out var at) && !Directory.Exists(Path.GetFullPath(at, current))) throw new ToolException($"the folder {Path.GetFullPath(at, current)} does not exist");
@@ -156,7 +165,8 @@ Docs: https://dragoant.github.io/MonoRepo/
         var commands = new Commands(current, output, options.ContainsKey("--global"), options.GetValueOrDefault("--at"));
         switch (args[0])
         {
-            case "add": return commands.Add(names);
+            case "add": return options.ContainsKey("--all") ? commands.AddAll() : commands.Add(names);
+            case "only": return commands.Only(names);
             case "remove": return commands.Remove(names);
             case "sync": return commands.Sync();
             case "skip": return commands.Skip(names);
