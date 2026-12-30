@@ -47,7 +47,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         new XDocument(new XElement("Project", new XElement("ItemGroup", _made.Select(m =>
             new XElement("DA_MonoRepoNewVersion", new XAttribute("Include", m.Id), new XAttribute("Version", m.Version)))))).Save(asked);
         foreach (var consumer in consumers)
-            if (await Prove(consumer, asked) is var (what, exit) && exit != 0)
+            if (await Prove(consumer, asked) is var (what, exit) && (exit != 0 || MsBuild.Stopped))
             {
                 output.WriteLine(MsBuild.Stopped ? "da-monorepo: stopped, nothing is proved" : $"da-monorepo: {what} fails with the packages. Do not publish them");
                 return 1;
@@ -72,8 +72,9 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         {
             var parts = text.Split('=', 2);
             if (parts.Length < 2 || parts[1].Length == 0) throw new ToolException($"--version needs <checkout or package>=<version>, not '{text}'");
-            bool Whole(PoolPackage p) => p.Id.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || p.Source.Equals(parts[0], StringComparison.OrdinalIgnoreCase);
-            bool Of(PoolPackage p) => Whole(p) || !chain.Any(Whole) && p.Source.EndsWith('/' + parts[0], StringComparison.OrdinalIgnoreCase);
+            bool Whole(PoolPackage p) => p.Source.Equals(parts[0], StringComparison.OrdinalIgnoreCase);
+            // A package can have the name of its repository; then the version is for all of that repository.
+            bool Of(PoolPackage p) => Whole(p) || p.Id.Equals(parts[0], StringComparison.OrdinalIgnoreCase) || !chain.Any(Whole) && p.Source.EndsWith('/' + parts[0], StringComparison.OrdinalIgnoreCase);
             return chain.Any(Of) ? (Of, parts[1]) : throw new ToolException($"--version: no package that is packed here is '{parts[0]}' or comes from it. There are: {string.Join(", ", chain.Select(p => p.Source).Distinct())}");
         }
     }

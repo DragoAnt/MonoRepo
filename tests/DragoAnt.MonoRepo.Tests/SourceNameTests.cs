@@ -13,6 +13,7 @@ public sealed class SourceNameTests(Feed feed)
     [InlineData("https://acme.visualstudio.com/DefaultCollection/shop/_git/core", "acme/shop/core")]
     [InlineData("acme@vs-ssh.visualstudio.com:v3/acme/shop/core", "acme/shop/core")]
     [InlineData("https://dev.azure.com/acme/_git/core", "acme/core/core")]
+    [InlineData("https://tfs.example.com/DefaultCollection/shop/_git/core", "shop/core")]
     [InlineData("https://bitbucket.example.com/scm/acme/core.git", "acme/core")]
     [InlineData("ssh://git@bitbucket.example.com:7999/acme/core.git", "acme/core")]
     [InlineData("C:\\backup\\acme\\core.git", "acme/core")]

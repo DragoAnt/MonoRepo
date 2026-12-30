@@ -38,9 +38,9 @@ internal static class MsBuild
             using var stop = OperatingSystem.IsWindows() ? null : PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
             {
                 signal.Cancel = Stopped = true;
-                // A server ends by itself when it is asked to; half a minute is enough for that.
+                // A server ends by itself when it is asked to; ASP.NET takes up to 30 seconds.
                 kill(process.Id, 15);
-                Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => { try { process.Kill(true); } catch (InvalidOperationException) { /* it has ended */ } });
+                Task.Delay(TimeSpan.FromSeconds(40)).ContinueWith(_ => { try { process.Kill(true); } catch (InvalidOperationException) { /* it has ended */ } });
             });
             process.WaitForExit();
             return process.ExitCode;

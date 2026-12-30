@@ -31,9 +31,9 @@ internal static class Git
         if (parts.Contains("_git"))
         {
             if (host.EndsWith(".visualstudio.com", StringComparison.OrdinalIgnoreCase)) parts.Insert(0, host.Split('.')[0]);
-            parts.Remove("DefaultCollection");
+            var collection = parts.Remove("DefaultCollection");
             // org/_git/name: the project has the name of the repository.
-            if (parts.IndexOf("_git") == 1 && parts.Count == 3) parts[1] = parts[2];
+            if ((!collection || host.EndsWith(".visualstudio.com", StringComparison.OrdinalIgnoreCase)) && parts.IndexOf("_git") == 1 && parts.Count == 3) parts[1] = parts[2];
             parts.Remove("_git");
         }
         return string.Join('/', parts);

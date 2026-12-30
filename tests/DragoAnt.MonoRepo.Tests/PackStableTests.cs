@@ -31,6 +31,24 @@ public sealed class PackStableTests(Feed feed)
     }
 
     [Fact]
+    public void A_version_for_a_repository_is_for_all_its_packages_when_one_has_its_name()
+    {
+        using var w = PackChain.Create(feed);
+        // One repository, acme/Acme.Core, with Acme.Core and Acme.Lib.
+        Directory.Move(w.At("lib/Acme.Lib"), w.At("core/Acme.Lib"));
+        w.Write("core/Acme.Lib/Acme.Lib.csproj", w.Read("core/Acme.Lib/Acme.Lib.csproj").Replace("Version=\"3.0.0\"", "Version=\"4.0.0\""));
+        w.Git("core", "init", "-q");
+        w.Git("core", "remote", "add", "origin", "https://example.com/acme/Acme.Core.git");
+        w.Tool("app", "remove", "../lib", "--at", ".");
+        w.Tool("app", "sync", "--at", ".");
+
+        var said = w.Tool("app", "pack", "App", "--version", "Acme.Core=4.0.0");
+
+        Assert.Contains("Acme.Core 4.0.0 packed", said);
+        Assert.Contains("Acme.Lib 4.0.0 packed", said);
+    }
+
+    [Fact]
     public void A_pack_that_a_pack_started_does_not_wait_for_itself()
     {
         using var w = PackChain.Create(feed);
