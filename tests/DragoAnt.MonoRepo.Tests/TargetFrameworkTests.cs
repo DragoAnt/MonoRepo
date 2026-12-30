@@ -24,7 +24,9 @@ public sealed class TargetFrameworkTests(Feed feed)
     [Theory]
     [InlineData("net10.0,net8.0,netstandard2.1,netstandard2.0,net48,net472", "net8.0;net472;netstandard2.0")]
     [InlineData("net9.0,", "net9.0")]
-    [InlineData("net10.0,net10.0-windows", "")]
+    [InlineData("net10.0,net10.0-windows", "net10.0")]
+    [InlineData("net8.0-windows,net10.0", "")]
+    [InlineData("net10.0-windows", "")]
     [InlineData("$(Mine)", "")]
     public void Only_the_lowest_of_a_family_is_kept(string all, string lowest) => Assert.Equal(lowest, SourceScan.LowestFrameworks(all));
 }

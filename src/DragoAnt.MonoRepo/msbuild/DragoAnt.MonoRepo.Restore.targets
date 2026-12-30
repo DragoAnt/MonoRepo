@@ -1,5 +1,7 @@
 <Project>
 
+  <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Guard.targets" />
+
   <!-- For every build of a project, the one that only starts a build per target framework too. -->
   <PropertyGroup>
     <!-- The committed lock file stays as it is: this build's graph has projects where it lists packages. -->

@@ -39,6 +39,8 @@ A repository can have a list of its own. The upper one is read first, and the ne
 | one more checkout | `da-monorepo add ../Tax` |
 | nothing from above | `da-monorepo clear` |
 
+Build such a repository with `da-monorepo dotnet`, started in it: then `Lib` and `Core` follow the list of `Shop` too. With a plain `dotnet build` each project follows the list nearest to itself; when two disagree about a package, the build stops with [`DAMR006`](../reference/codes.md#damr006).
+
 When the repositories are not side by side, a list in `Shop` alone does it too: `da-monorepo add /elsewhere/Core`. For all repositories of the machine: [Use one list everywhere](./use-one-list-everywhere.md).
 
 ## Build a solution

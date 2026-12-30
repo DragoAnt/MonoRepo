@@ -42,4 +42,9 @@
   <!-- With several target frameworks the references belong to the build of each one. -->
   <Import Project="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Swap.targets" Condition="'$(DA_MonoRepoEnabled)'=='true' AND '$(IsCrossTargetingBuild)'!='true'" />
 
+  <!-- Only da-monorepo dotnet sets the variable. -->
+  <Target Name="DA_MonoRepoSaysOff" BeforeTargets="ResolveProjectReferences" Condition="'$(DA_MonoRepoEnabled)'!='true' AND '$([System.Environment]::GetEnvironmentVariable(DA_MonoRepoEnabled))'=='true'">
+    <Message Importance="high" Text="MonoRepo: $(MSBuildProjectName) is built with packages: DA_MonoRepoEnabled is $(DA_MonoRepoEnabled) in the project, its Directory.Build.props or on the command line." />
+  </Target>
+
 </Project>

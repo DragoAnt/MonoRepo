@@ -65,7 +65,9 @@ internal sealed class LevelFile
         else Git.HiddenFolder(Directory);
         foreach (var empty in Root.Elements("ItemGroup").Where(g => g.Attribute("Label") != null && !g.HasElements).ToList()) empty.Remove();
         // A > needs no escape in an attribute, and people read these lines.
-        File.WriteAllText(Path, _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);
+        // Whole or not at all: every build below reads it.
+        File.WriteAllText(Path + ".new", _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);
+        File.Move(Path + ".new", Path, true);
     }
 
     XElement Group(string label)
@@ -109,7 +111,7 @@ internal sealed class LevelFile
 
     /// <summary>The checkouts this file lists, as full paths.</summary>
     public IReadOnlyList<string> Sources =>
-        Existing("Sources")?.Elements().Select(e => System.IO.Path.GetFullPath((string)e.Attribute("Include")!, Directory)).ToList() ?? [];
+        Existing("Sources")?.Elements().Where(e => e.Attribute("Include") != null).Select(e => System.IO.Path.GetFullPath((string)e.Attribute("Include")!, Directory)).ToList() ?? [];
 
     public void AddSource(string path)
     {
@@ -119,7 +121,7 @@ internal sealed class LevelFile
 
     public bool RemoveSource(string path)
     {
-        var found = Existing("Sources")?.Elements().Where(e => Paths.Same(System.IO.Path.GetFullPath((string)e.Attribute("Include")!, Directory), path)).ToList() ?? [];
+        var found = Existing("Sources")?.Elements().Where(e => e.Attribute("Include") != null && Paths.Same(System.IO.Path.GetFullPath((string)e.Attribute("Include")!, Directory), path)).ToList() ?? [];
         found.Remove();
         return found.Count > 0;
     }
@@ -130,7 +132,7 @@ internal sealed class LevelFile
         if (projects.Count == 0) return;
         var group = Group("Packages");
         // Another checkout of the same repository, listed above, gives way as a whole.
-        foreach (var source in projects.Select(p => p.Source).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var source in projects.Where(p => p.IsWholeCheckout).Select(p => p.Source).Distinct(StringComparer.OrdinalIgnoreCase))
             group.Add(new XElement(Package, new XAttribute("Remove", BySource(source))));
         group.Add(new XElement(Package, new XAttribute("Remove", string.Join(";", projects.Select(p => p.PackageId)))));
         foreach (var project in projects)
@@ -152,7 +154,7 @@ internal sealed class LevelFile
 
     /// <summary>The package ids this file lists, with the project each one points at.</summary>
     public IReadOnlyList<(string Id, string Project)> Packages =>
-        Existing("Packages")?.Elements().Where(e => e.Attribute("Include") != null)
+        Existing("Packages")?.Elements().Where(e => e.Attribute("Include") != null && e.Attribute("Path") != null)
             .Select(e => ((string)e.Attribute("Include")!, System.IO.Path.GetFullPath(Uri.UnescapeDataString(((string)e.Attribute("Path")!).Replace("$(MSBuildThisFileDirectory)", "")), Directory))).ToList() ?? [];
 
     static string BySource(string source) => $"@({Package}->WithMetadataValue('Source','{Escape(source)}'))";
@@ -164,7 +166,7 @@ internal sealed class LevelFile
     /// <summary>False: a file written by hand that ends the chain.</summary>
     public bool ReadsAbove => Root.Elements("Import").Any() || Paths.Same(Path, GlobalPath);
 
-    public IReadOnlyList<string> Skipped => Existing("Skip")?.Elements().Select(e => (string)e.Attribute("Remove")!).ToList() ?? [];
+    public IReadOnlyList<string> Skipped => Existing("Skip")?.Elements().Select(e => (string?)e.Attribute("Remove")).OfType<string>().ToList() ?? [];
 
     public void Skip(string name, bool isSource)
     {

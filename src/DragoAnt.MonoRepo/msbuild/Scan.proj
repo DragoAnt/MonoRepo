@@ -19,6 +19,6 @@
              Properties="$(ScanProperties)" Condition="'@(ScanTogether)'!=''">
       <Output TaskParameter="TargetOutputs" ItemName="Described" />
     </MSBuild>
-    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)|%(Frameworks)|%(BuildByFramework)')" Overwrite="true" />
+    <WriteLinesToFile File="$(ScanOut)" Lines="@(Described->'%(FullPath)|%(Id)|%(Packable)|%(Tool)|%(Type)|%(OwnOutput)|%(Analyzer)|%(BuildFiles)|%(ContentFiles)|%(AnalyzerFiles)|%(NativeFiles)|%(Frameworks)|%(BuildByFramework)|%(Libraries)|%(Nuspec)|%(PackTargets)|%(Tests)')" Overwrite="true" />
   </Target>
 </Project>

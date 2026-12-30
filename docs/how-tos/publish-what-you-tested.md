@@ -37,6 +37,7 @@ Proved with these files: Shop.slnx
 | `Acme.Lib asks for Acme.Core 1.0.0, and the checkout makes 1.0.1` | raise the version of `Acme.Core` in `Lib`. NuGet would take the old one, and the bug would be back without a warning |
 | `Acme.Core 1.0.0 is published already; the published one is used` | nothing, when you did not change `Core`. Otherwise raise its version: a feed never takes the same one twice |
 | `is packed as 9999.0.0, a version that is never published` | the release tag decides the version of that repository. Say it: `--version Core=1.0.1` |
+| `was packed, and no consumer took it` | the package between them is published already and asks for the old version: raise its version. Or no consumer references it as a package: name one that does |
 | `is left over from a build with source projects` | the `dotnet clean` that it names, then pack again |
 | the build or a test of the consumer fails | fix it. From source it was green, so look at the versions and at what the package brings besides its assembly |
 

@@ -11,6 +11,9 @@
       <_DA_Content Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('contentfiles'))" />
       <_DA_Native Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('runtimes'))" />
       <_DA_Analyzer Include="@(_DA_Packed)" Condition="$([System.String]::Copy('%(_DA_Packed.In)').StartsWith('analyzers'))" />
+      <_DA_Library Include="@(_DA_Packed)" Condition="'%(_DA_Packed.Extension)'=='.dll' AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(_DA_Packed.In)', '^(lib|ref)(/|$)'))" />
+      <_DA_NoTests Include="@(PackageReference)" Exclude="Microsoft.NET.Test.Sdk;xunit.v3;xunit.v3.mtp-v2;MSTest;TUnit" />
+      <_DA_Tests Include="@(PackageReference)" Exclude="@(_DA_NoTests)" />
       <_DA_Described Include="$(MSBuildProjectFullPath)">
         <Id>$(PackageId)</Id>
         <Packable>$(IsPackable)</Packable>
@@ -23,6 +26,10 @@
         <BuildByFramework>@(_DA_BuildByFramework->Count())</BuildByFramework>
         <ContentFiles>@(_DA_Content->Count())</ContentFiles>
         <NativeFiles>@(_DA_Native->Count())</NativeFiles>
+        <Libraries>@(_DA_Library->Count())</Libraries>
+        <Nuspec>$(NuspecFile)</Nuspec>
+        <PackTargets>$([System.String]::Copy('$(TargetsForTfmSpecificContentInPackage)').Replace('_PackProjectToolValidation','').Replace(';',''))</PackTargets>
+        <Tests>@(_DA_Tests->Count())</Tests>
         <AnalyzerFiles>@(_DA_Analyzer->Count())</AnalyzerFiles>
       </_DA_Described>
     </ItemGroup>

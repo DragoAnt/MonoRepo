@@ -32,7 +32,7 @@
 | Command | What it does |
 | --- | --- |
 | `pack [<consumer>...]` | packs the listed packages that a solution or project uses, lowest first, then builds and tests it with exactly these files, and prints the order to push them in ([how](../how-tos/publish-what-you-tested.md)) |
-| `-o <folder>`, `--output` | an empty folder for the packages; default: `.monorepo/packages` beside the list |
+| `-o <folder>`, `--output` | a new or empty folder for the packages; default: `.monorepo/packages` beside the list |
 | `--version <checkout or package>=<version>` | what it will be released as, where a tag decides that; can be repeated |
 
 ## See

@@ -88,4 +88,20 @@ public sealed class PackConsumerTests(Feed feed)
         Assert.Contains("Proved with these files: App.csproj", said);
         Assert.Matches(@"succeeded: 1\b", said);
     }
+
+    [Fact]
+    public void A_version_of_one_reference_only_is_raised_too_and_a_library_can_be_released_alone()
+    {
+        // Lib is published and still asks for the old Core; the app references Core itself, so NuGet takes the new one.
+        using var w = PackChain.Create(feed, lib: "2.0.0", asked: "2.0.0");
+        w.WriteApp("System.Console.WriteLine(Acme.Lib.Name);", "Acme.Lib;Acme.Core");
+        w.Write("app/Directory.Packages.props", "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>");
+        w.Write("app/App/App.csproj", w.Read("app/App/App.csproj").Replace(" Version=", " VersionOverride="));
+
+        var said = w.Tool("app", "pack", "App");
+
+        Assert.Equal("lib-package+core-source", w.RunApp());
+        Assert.Contains("Acme.Core.3.0.0.nupkg", said);
+        Assert.DoesNotContain("Acme.Lib.2.0.0.nupkg", said);
+    }
 }
