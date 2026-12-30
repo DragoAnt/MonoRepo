@@ -7,6 +7,7 @@ Everything local of a folder is in `.da-monorepo`. Git does not see it, because 
 | `Directory.MonoRepo.props` | the list: packages, and the projects that make them. MSBuild reads it in each build | `add` and the other commands that choose |
 | `<name>.da-monorepo.slnx` | the solution with the source projects | `slnx` |
 | `packages/` | what was packed and tested, and a package cache for that | `pack` |
+| `lock` | empty; a command that changes the list holds it, and the next one waits | all that change the list |
 | `.gitignore` | hides the folder and itself | all of them |
 
 Delete the folder, and the repository builds with packages only. `git clean -fdx` deletes it too; `git clean -fdx -e .da-monorepo` does not.
@@ -49,7 +50,7 @@ An example with worktrees: [Work in worktrees](../how-tos/work-in-worktrees.md).
   </ItemGroup>
   <ItemGroup Label="Packages">…</ItemGroup>         <!-- written again by add, remove and sync -->
   <ItemGroup Label="Use">…</ItemGroup>              <!-- use, unuse -->
-  <ItemGroup Label="Only">…</ItemGroup>             <!-- only -->
+  <ItemGroup Label="Only">…</ItemGroup>             <!-- only: marks the others with Off -->
   <ItemGroup Label="Skip">…</ItemGroup>             <!-- skip, unskip -->
   <ItemGroup Label="Attach">…</ItemGroup>           <!-- attach, detach -->
 </Project>
@@ -63,7 +64,19 @@ It is an ordinary MSBuild file. The tool changes the labelled groups and the swi
 </ItemGroup>
 ```
 
-What the tool adds to a package it found:
+### Your own properties
+
+A property in the list counts for builds with source projects, in every repository below it, and no repository changes. Use it for a check that was made for the projects of one repository and stops at a source project from another one:
+
+```xml
+<PropertyGroup Condition="'$(DA_MonoRepoEnabled)'=='true'">
+  <AcmeAnalyzersRequired>false</AcmeAnalyzersRequired>
+</PropertyGroup>
+```
+
+### What the tool writes
+
+What it adds to a package it found:
 
 | Attribute | Meaning |
 | --- | --- |

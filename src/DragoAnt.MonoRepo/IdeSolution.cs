@@ -27,7 +27,7 @@ internal static class IdeSolution
         foreach (var package in packages.Where(p => p.Keep.Length == 0 && File.Exists(p.Project) && !known.Any(k => Paths.Same(k, p.Project))))
         {
             var folder = $"/{LevelFile.LocalFolder}/{(package.Source.Length > 0 ? package.Source : "other")}/";
-            model.AddProject(Moved(package.Project), null, model.FindFolder(folder) ?? model.AddFolder(folder));
+            model.AddProject(Moved(package.Project), null, FreeFolder(model, folder, package.Project));
             added++;
         }
         Git.HiddenFolder(Path.GetDirectoryName(target)!);
@@ -41,9 +41,15 @@ internal static class IdeSolution
         var target = Path.Combine(level, LevelFile.LocalFolder, new DirectoryInfo(level).Name.TrimEnd(':', '\\') + ".da-monorepo.slnx");
         var merged = new SolutionModel();
         var notes = new List<string>();
-        foreach (var checkout in checkouts)
+        // Two solutions can hold one project; it stays where it came first.
+        var known = new List<string>();
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var checkout in checkouts.Select(c => Path.TrimEndingDirectorySeparator(Path.GetFullPath(c))).Distinct())
         {
-            var root = $"/{new DirectoryInfo(checkout).Name}/";
+            var folderName = new DirectoryInfo(checkout) is { Parent.Name: var parent, Name: var own } && checkouts.Any(c => !Paths.Same(c, checkout) && Path.GetFileName(Path.TrimEndingDirectorySeparator(c)).Equals(own, StringComparison.OrdinalIgnoreCase))
+                ? $"{own} ({parent.TrimEnd(':', '\\')})" : new DirectoryInfo(checkout).Name;
+            for (var (name, i) = (folderName, 2); !roots.Add(folderName); i++) folderName = $"{name} {i}";
+            var root = $"/{folderName}/";
             var solutions = Solutions(checkout);
             if (solutions.Count == 0)
             {
@@ -52,7 +58,14 @@ internal static class IdeSolution
             }
             // Several at the root: the one with the most projects holds the others in practice.
             var models = new List<(string File, SolutionModel Model)>();
-            foreach (var file in solutions) models.Add((file, await Open(file)));
+            foreach (var file in solutions)
+                try { models.Add((file, await Open(file))); }
+                catch (ToolException e) { notes.Add(e.Message); }
+            if (models.Count == 0)
+            {
+                foreach (var project in SourceScan.Find(checkout)) Add(project, null, root);
+                continue;
+            }
             var (solution, model) = models.MaxBy(m => m.Model.SolutionProjects.Count);
             if (models.Count > 1) notes.Add($"{Path.GetFileName(checkout)} has {models.Count} solutions; {Path.GetFileName(solution)} is taken");
             var directory = Path.GetDirectoryName(solution)!;
@@ -75,13 +88,24 @@ internal static class IdeSolution
         {
             if (!File.Exists(project))
             {
-                notes.Add($"{project} does not exist and is left out");
+                notes.Add($"{project} {(Directory.Exists(project) ? "is a folder, not a project file," : "does not exist")} and is left out");
                 return;
             }
+            if (known.Any(k => Paths.Same(k, project))) return;
+            known.Add(project);
             // .csproj and its kind need no type; the extension of another one may not say it.
-            try { merged.AddProject(FromTarget(project), IsProject(project) || string.IsNullOrEmpty(type) ? null : type, Folder(folder)); }
+            try { merged.AddProject(FromTarget(project), IsProject(project) || string.IsNullOrEmpty(type) ? null : type, FreeFolder(merged, folder, project)); }
             catch (SolutionException e) { notes.Add($"{project} is left out: {e.Message}"); }
         }
+    }
+
+    /// <summary>A solution folder for a project. A folder cannot hold two of one name, so the second one gets a folder of its own below, named as its folders on the disk.</summary>
+    static SolutionFolderModel FreeFolder(SolutionModel model, string folder, string project)
+    {
+        for (var at = new FileInfo(project).Directory; at != null && Taken(); at = at.Parent) folder += $"{at.Name.TrimEnd(':', '\\')}/";
+        return model.FindFolder(folder) ?? model.AddFolder(folder);
+
+        bool Taken() => model.SolutionProjects.Any(p => p.Parent?.Path == folder && Path.GetFileNameWithoutExtension(p.FilePath).Equals(Path.GetFileNameWithoutExtension(project), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The solutions at the root of a checkout, without the ones for a part of it.</summary>

@@ -39,6 +39,11 @@
   <Import Project="$(DA_MonoRepoGlobalFile)" Condition="'$(_DA_MonoRepoAsked)'!='false' AND Exists('$(DA_MonoRepoGlobalFile)')" />
   <Import Project="$(_DA_MonoRepoNearest)" Condition="'$(_DA_MonoRepoAsked)'!='false' AND '$(_DA_MonoRepoNearest)'!='' AND Exists('$(_DA_MonoRepoNearest)')" />
 
+  <!-- An only marks what it leaves out, and a nearer list can take it back; what is still marked here stays a package. -->
+  <ItemGroup Condition="'$(DA_MonoRepoListAll)'!='true'">
+    <DA_MonoRepoPackage Remove="@(DA_MonoRepoPackage->WithMetadataValue('Off', 'true'))" />
+  </ItemGroup>
+
   <!-- What the build, the environment or Directory.Build.props asks for wins over the Directory.MonoRepo.props files. -->
   <PropertyGroup>
     <DA_MonoRepoEnabled Condition="'$(_DA_MonoRepoAsked)'!=''">$(_DA_MonoRepoAsked)</DA_MonoRepoEnabled>

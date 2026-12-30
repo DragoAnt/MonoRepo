@@ -41,6 +41,31 @@ public sealed class ChooseTests(Feed feed)
     }
 
     [Fact]
+    public void A_nearer_choice_replaces_the_one_above_and_what_a_nearer_list_adds_is_not_part_of_it()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Tool(".", "add", "core", "lib", "--at", ".");
+        w.Tool(".", "only", "core", "--at", ".");
+        w.Tool("app", "only", "lib", "--at", ".");
+        Assert.Equal("Acme.Lib", w.Taken("app"));
+        Assert.Equal("Acme.Core", w.Taken("."));
+        w.Tool("app", "dotnet", "build", "App");
+        Assert.Equal("lib-source+core-package", w.RunApp());
+
+        Assert.Contains($"what the only in {w.At(LevelFile.Of("."))} chooses", w.Tool("app", "only", "--undo", "--at", "."));
+        Assert.Equal("Acme.Core", w.Taken("app"));
+
+        w.Tool("app", "add", "../mix", "--at", ".");
+        Assert.Equal("Acme.Core Acme.Mix", w.Taken("app"));
+        w.Write("mix/Mix.slnx", "<Solution />");
+        Assert.Contains("changed: mix", w.Tool("app", "dotnet", "--version"));
+
+        w.Tool(".", "skip", "Acme.Lib", "--at", ".");
+        Assert.Contains("Acme.Lib stays a package: a skip in", w.Tool(".", "only", "Acme.Lib", "--at", "."));
+    }
+
+    [Fact]
     public void A_nearer_list_chooses_from_the_one_above_and_sync_keeps_the_choice()
     {
         using var w = new Workspace(feed);

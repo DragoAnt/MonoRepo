@@ -48,6 +48,8 @@ flowchart LR
     A -->|package| X[the other 40]
 ```
 
+**Before you start, bring the checkouts up to date.** A checkout can be older than the package it replaces, and then members are missing. `only` tells you: *Common is 137 commits behind origin/main, as fetched last.*
+
 `add --all` takes the checkouts that make a package and leaves the others out. You never name a package: MSBuild says which ones a checkout makes.
 
 **`only` takes names of repositories or packages.** A repository is called as in its `origin`, `owner/name`, and the last part is enough. `add` prints the names in its first column.
@@ -127,6 +129,8 @@ cd /src
 da-monorepo slnx Common Orders Api --at .    # or by name
 ```
 
+After an `only`, `--all` leaves out the repositories of which no package is chosen, and names them. One that makes no package stays.
+
 Each repository keeps the structure of its own solution, with its folders, files and tests:
 
 ```text
@@ -139,7 +143,7 @@ Each repository keeps the structure of its own solution, with its folders, files
     tests/    Orders.Tests
 ```
 
-It needs `da-monorepo install`, once per machine. Whatever is built from this solution takes the source, so a rename in `Common` changes `Orders` too, and all tests run in one window. The solutions of the repositories are not touched. After you added projects to one of them, write it again with the same command.
+It needs `da-monorepo install`, once per machine. Whatever is built from this solution takes the source, so a rename in `Common` changes `Orders` too, and all tests run in one window. The solutions of the repositories are not touched. After you added projects to one of them, write it again with the same command. Build settings of a solution, as a project that it does not build or a build order, are not taken over.
 
 ## 6. Debug a package in the IDE
 
@@ -164,6 +168,8 @@ You add the project `Acme.Common.Json` to `Common`, or you switch `Common` to an
 ```text
 da-monorepo: read again, because a solution or project changed: Common; new: Acme.Common.Json
 ```
+
+A project that is in no solution of the repository is noticed only when it makes a listed package, or when the repository has no solution at its root; for others run `da-monorepo sync`.
 
 Only the repositories that you chose are looked at, so a change elsewhere costs nothing. For a plain `dotnet build` or an IDE, run `da-monorepo sync --at <folder of the list>`.
 

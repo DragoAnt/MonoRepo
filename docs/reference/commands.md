@@ -13,7 +13,7 @@
 | `sync` | reads the listed checkouts again; `da-monorepo dotnet` does it by itself for one whose solution or projects changed |
 | `skip <package or repository>...` | keeps a package, or every package of a repository, as a package here |
 | `unskip <package or repository>...` | undoes `skip` |
-| `only <package or repository>...` | of everything listed, takes only these from source; the next `only` replaces the choice, `only --undo` takes all again |
+| `only <package or repository>...` | of everything listed, takes only these from source; the next `only` replaces the choice, and so does one in a nearer list; `only --undo` takes all again |
 | `use <package>...` | takes a package from source although it brings more than its assembly |
 | `unuse <package>...` | undoes `use` |
 | `attach <package> --to <project>` | gives a project the source of a package that only another package brings |
@@ -44,7 +44,7 @@
 | --- | --- |
 | `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program |
 | `slnx <solution>` | writes `.da-monorepo/<name>.da-monorepo.slnx`, the solution with the source projects; with `install`, opening or building it switches to the source |
-| `slnx <checkout>...`, `slnx --all` | one solution for several checkouts, each with its folders and tests, in `.da-monorepo` of the folder after `--at` |
+| `slnx <checkout>...`, `slnx --all` | one solution for several checkouts, each with its folders and tests, in `.da-monorepo` of the folder after `--at`. After an `only`, `--all` leaves out the checkouts that make packages of which none is chosen, and names them; one that makes no package stays |
 | `skill` | prints the agent skill |
 
 ## Which list a command changes

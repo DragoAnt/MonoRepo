@@ -77,7 +77,8 @@ See:
            plus the source projects. With install, that one is built from
            source, and the original one from packages. With checkouts, or
            --all of a folder: one solution for all of them, each with its own
-           folders and tests, in .da-monorepo of the folder.
+           folders and tests, in .da-monorepo of the folder. After an only,
+           --all leaves out the checkouts of which no package is chosen.
   skill    prints the instructions for an AI agent.
 
 Everything local is in one folder, .da-monorepo, which hides itself from git.

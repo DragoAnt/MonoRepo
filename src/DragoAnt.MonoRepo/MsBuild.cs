@@ -126,7 +126,7 @@ internal static class MsBuild
             File.WriteAllText(list, string.Join('\n', projects));
             var (exit, output, error) = Capture(Path.GetDirectoryName(projects[0])!,
                 ["msbuild", Path.Combine(Folder, "References.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={SourceScan.Escape(list)}", $"-p:ScanOut={SourceScan.Escape(result)}"], environment);
-            if (exit != 0) throw new ToolException($"MSBuild failed:\n{(output + error).Trim()}");
+            if (exit != 0) throw new ToolException($"MSBuild failed with exit code {exit}:\n{(output + error).Trim()}");
             return File.ReadAllLines(result).Where(l => l.Length > 0).Select(l => l.Split('|')).Select(l => (Path.GetFullPath(l[0]), l[1], l[2])).ToList();
         }
         finally { scratch.Delete(true); }
@@ -159,7 +159,7 @@ internal static class MsBuild
 
     static JsonDocument Parse(int exit, string output, string error)
     {
-        if (exit != 0) throw new ToolException($"MSBuild failed:\n{(output + error).Trim()}");
+        if (exit != 0) throw new ToolException($"MSBuild failed with exit code {exit}:\n{(output + error).Trim()}");
         // Warnings of the evaluation can stand before and after the JSON.
         int first = output.IndexOf('{'), last = output.LastIndexOf('}');
         try { return JsonDocument.Parse(output[first..(last + 1)]); }

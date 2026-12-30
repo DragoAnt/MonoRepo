@@ -1,7 +1,34 @@
 namespace DragoAnt.MonoRepo;
 
 /// <summary>A problem the user can fix; its message is all they see.</summary>
-internal sealed class ToolException(string message) : Exception(message);
+internal class ToolException(string message) : Exception(message);
+
+/// <summary>A checkout without a .NET project.</summary>
+internal sealed class NoProjectException(string message) : ToolException(message);
+
+/// <summary>No package was found in a checkout, and a project that was not listed before cannot be read.</summary>
+internal sealed class UnreadException(string message) : ToolException(message);
+
+internal static class Files
+{
+    /// <summary>Tries again while another process has the file. Anything else that is in the way gets two seconds. <paramref name="denied"/>: here "access denied" says it too.</summary>
+    public static T Retry<T>(Func<T> action, TimeSpan limit, Action? waiting = null, bool denied = false)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try { return action(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && watch.Elapsed < (InUse(e) ? limit : TimeSpan.FromSeconds(2)))
+            {
+                if (InUse(e) && watch.Elapsed > TimeSpan.FromSeconds(1)) { waiting?.Invoke(); waiting = null; }
+                Thread.Sleep(50);
+            }
+        }
+
+        // Windows: a sharing or lock violation. Linux and macOS: EWOULDBLOCK.
+        bool InUse(Exception e) => denied && e is UnauthorizedAccessException || e.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021) or 11 or 35;
+    }
+}
 
 internal static class Paths
 {

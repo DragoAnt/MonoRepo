@@ -14,12 +14,13 @@
       <_DA_Library Include="@(_DA_Packed)" Condition="'%(_DA_Packed.Extension)'=='.dll' AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(_DA_Packed.In)', '^(lib|ref)(/|$)'))" />
       <_DA_NoTests Include="@(PackageReference)" Exclude="Microsoft.NET.Test.Sdk;xunit.v3;xunit.v3.mtp-v2;MSTest;TUnit" />
       <_DA_Tests Include="@(PackageReference)" Exclude="@(_DA_NoTests)" />
+      <!-- One line per project, with | between the values: a property can be written over several lines. -->
       <_DA_Described Include="$(MSBuildProjectFullPath)">
-        <Id>$(PackageId)</Id>
+        <Id>$([System.Text.RegularExpressions.Regex]::Replace('$(PackageId)', '[\s|]', ''))</Id>
         <Packable>$(IsPackable)</Packable>
         <Tool>$(PackAsTool)</Tool>
-        <Frameworks>$([System.String]::Copy('$(TargetFrameworks);$(TargetFramework)').Replace(';',','))</Frameworks>
-        <Type>$(PackageType.Replace(';',','))</Type>
+        <Frameworks>$([System.Text.RegularExpressions.Regex]::Replace('$(TargetFrameworks);$(TargetFramework)', '[\s|]', '').Replace(';',','))</Frameworks>
+        <Type>$([System.Text.RegularExpressions.Regex]::Replace('$(PackageType)', '[\s|]', '').Replace(';',','))</Type>
         <OwnOutput>$(IncludeBuildOutput)</OwnOutput>
         <Analyzer>$(IsRoslynComponent)</Analyzer>
         <BuildFiles>@(_DA_Build->Count())</BuildFiles>
@@ -27,8 +28,8 @@
         <ContentFiles>@(_DA_Content->Count())</ContentFiles>
         <NativeFiles>@(_DA_Native->Count())</NativeFiles>
         <Libraries>@(_DA_Library->Count())</Libraries>
-        <Nuspec>$(NuspecFile)</Nuspec>
-        <PackTargets>$([System.String]::Copy('$(TargetsForTfmSpecificContentInPackage)').Replace('_PackProjectToolValidation','').Replace(';',''))</PackTargets>
+        <Nuspec>$([System.Text.RegularExpressions.Regex]::Replace('$(NuspecFile)', '[\s|]', ''))</Nuspec>
+        <PackTargets>$([System.Text.RegularExpressions.Regex]::Replace('$(TargetsForTfmSpecificContentInPackage)', '[\s|]', '').Replace('_PackProjectToolValidation','').Replace(';',''))</PackTargets>
         <Tests>@(_DA_Tests->Count())</Tests>
         <AnalyzerFiles>@(_DA_Analyzer->Count())</AnalyzerFiles>
       </_DA_Described>

@@ -17,6 +17,14 @@ internal static class Git
         return string.Join('/', address.Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git").TakeLast(2));
     }
 
+    /// <summary>How many commits of the remote's main branch, as it was fetched last, a checkout does not have. Null: none, or not known.</summary>
+    public static (int Commits, string Branch)? Behind(string directory)
+    {
+        var branch = Ask(directory, "rev-parse", "--abbrev-ref", "origin/HEAD") is { } head && head != "origin/HEAD" ? head
+            : new[] { "origin/main", "origin/master" }.FirstOrDefault(b => Ask(directory, "rev-parse", "--verify", "-q", b) != null);
+        return branch != null && int.TryParse(Ask(directory, "rev-list", "--count", $"HEAD..{branch}"), out var commits) && commits > 0 ? (commits, branch) : null;
+    }
+
     /// <summary>Creates a folder for local files that hides itself: its .gitignore ignores everything, the .gitignore too.</summary>
     public static void HiddenFolder(string directory)
     {

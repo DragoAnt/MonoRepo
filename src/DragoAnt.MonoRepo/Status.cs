@@ -54,13 +54,16 @@ internal sealed class Status(string current, TextWriter output)
         output.WriteLine($"Switch   {(pool.Enabled ? "on, by a file" : "not set by a file; da-monorepo dotnet or -p:DA_MonoRepoEnabled=true turns it on")}");
         output.WriteLine($"Install  {hook}{(hook == "not installed" ? " (only plain dotnet commands and an IDE need it)" : $" {Hook.InstalledVersion}")}");
         output.WriteLine($".NET SDK {sdk}");
-        Section("Files, the last one wins", files.Select(f => (f.Path, f.Clear ? "ignores the packages of the ones before it" : "")), "none; da-monorepo add <checkout> writes one");
-        if (pool.Packages.Count == 0) Section("Packages", [], "none");
-        foreach (var source in pool.Packages.GroupBy(p => p.Source))
-            Section(source.Key.Length > 0 ? $"Packages of {source.Key}" : "Packages", source.Select(p => (p.Id, p.Keep.Length > 0 ? $"stays a package: {p.Keep}" : p.Project)), "");
-        if (off.Count > 0) Section("Listed, but packages here (only, skip)", off.GroupBy(p => p.Source).Select(s => (s.Key.Length > 0 ? s.Key : "no source", s.Count() is 1 ? s.First().Id : $"{s.Count()} packages")), "");
         if (swapped != null) Section($"{Path.GetFileName(project)} uses from source, built with da-monorepo dotnet in {current}", swapped.Select(p => (p.Id, p.Project)), "nothing");
         if (plain != null) Section($"{Path.GetFileName(project)} uses from source, built with plain dotnet or an IDE", plain.Select(p => (p.Id, p.Project)), "nothing");
+        if (project == null)
+        {
+            Section("Files, the last one wins", files.Select(f => (f.Path, f.Clear ? "ignores the packages of the ones before it" : "")), "none; da-monorepo add <checkout> writes one");
+            if (pool.Packages.Count == 0) Section("Packages", [], "none");
+            foreach (var source in pool.Packages.GroupBy(p => p.Source))
+                Section(source.Key.Length > 0 ? $"Packages of {source.Key}" : "Packages", source.Select(p => (p.Id, p.Keep.Length > 0 ? $"stays a package: {p.Keep}" : p.Project)), "");
+            if (off.Count > 0) Section("Listed, but packages here (only, skip)", off.GroupBy(p => p.Source).Select(s => (s.Key.Length > 0 ? s.Key : "no source", s.Count() is 1 ? s.First().Id : $"{s.Count()} packages")), "");
+        }
         if (variables.Count > 0) Section("Environment variables that count", variables.Select(v => (v, "")), "");
         if (problems.Count > 0) Section("Problems", problems.Select(p => (p, "")), "");
         return problems.Count > 0 ? 1 : 0;
@@ -85,6 +88,9 @@ internal sealed class Status(string current, TextWriter output)
         if (File.Exists(LevelFile.GlobalPath)) files.Insert(0, LevelFile.Open(LevelFile.GlobalPath));
         return files;
     }
+
+    /// <summary>The files that count for a folder: from the last one that ignores those before it.</summary>
+    internal static List<LevelFile> Counting(string directory) => Files(directory) is var files && files.FindLastIndex(f => f.Clear) is > 0 and var clear ? files[clear..] : files;
 
     static IEnumerable<string> Problems(List<LevelFile> files)
     {

@@ -7,8 +7,8 @@ public sealed class ManyCheckoutsTests(Feed feed)
     public void One_solution_has_each_checkout_with_its_folders_files_and_tests()
     {
         using var w = new Workspace(feed);
-        w.WriteApp();
-        w.Write("app/App.Tests/App.Tests.csproj", w.Read("core/Acme.Core/Acme.Core.csproj"));
+        w.WriteApp(properties: "<IsPackable>false</IsPackable>");
+        w.Write("app/App.Tests/App.Tests.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("<PropertyGroup>", "<PropertyGroup><IsPackable>false</IsPackable>"));
         w.Write("app/readme.md", "");
         w.Write("app/App.sln", "");
         w.Dotnet("app", "new", "sln", "--name", "App", "--format", "sln", "--force", "--no-update-check");
@@ -33,10 +33,54 @@ public sealed class ManyCheckoutsTests(Feed feed)
         w.Dotnet(".", "build", file);
         Assert.Equal("lib-source+core-source", w.RunApp());
 
-        // After a choice, all means the chosen ones.
+        // After a choice: the chosen ones, and the app that makes no package and uses them.
         w.Tool(".", "only", "core", "--at", ".");
-        w.Tool(".", "slnx", "--all", "--at", ".");
+        Assert.Contains("left out, as every package of them is by an only or a skip: lib.", w.Tool(".", "slnx", "--all", "--at", "."));
         Assert.DoesNotContain("Acme.Lib", File.ReadAllText(file));
+        Assert.Contains("App.csproj", File.ReadAllText(file));
+        Assert.Contains("Acme.Core.csproj", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void A_project_in_two_solutions_is_in_the_common_one_once_and_no_list_is_said()
+    {
+        using var w = new Workspace(feed);
+        w.Write("core/Core.slnx", "<Solution><Project Path=\"Acme.Core/Acme.Core.csproj\" /></Solution>");
+        w.Write("lib/Lib.slnx", "<Solution><Project Path=\"Acme.Lib/Acme.Lib.csproj\" /><Project Path=\"../core/Acme.Core/Acme.Core.csproj\" /></Solution>");
+
+        Assert.Contains("Note: no list counts for", w.Tool(".", "slnx", "core", "lib", "core", "--at", "."));
+
+        Assert.Single(File.ReadAllText(Directory.GetFiles(w.At(".da-monorepo"), "*.slnx").Single()).Split('\n'), l => l.Contains("Acme.Core.csproj"));
+    }
+
+    [Fact]
+    public void Two_projects_or_two_checkouts_of_one_name_get_their_own_folders()
+    {
+        using var w = new Workspace(feed);
+        var project = w.Read("core/Acme.Core/Acme.Core.csproj");
+        w.Write("core/samples/Acme.Core/Acme.Core.csproj", project.Replace("<PropertyGroup>", "<PropertyGroup><PackageId>Acme.Sample</PackageId>"));
+        w.Write("other/core/Acme.Core/Acme.Core.csproj", project);
+        w.Write("other/core/Broken.sln", "not a solution");
+        foreach (var (checkout, owner) in new[] { ("core", "a"), ("other/core", "b") })
+        {
+            w.Git(checkout, "init", "-q");
+            w.Git(checkout, "remote", "add", "origin", $"https://example.com/{owner}/core.git");
+        }
+
+        Assert.Contains("Broken.sln cannot be read", w.Tool(".", "slnx", "core", "other/core", "--at", "."));
+        var solution = File.ReadAllText(Directory.GetFiles(w.At(".da-monorepo"), "*.slnx").Single());
+        Assert.Equal(3, solution.Split("Acme.Core.csproj").Length - 1);
+
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Tool(".", "add", "core", "--at", ".");
+        Assert.Contains("2 source projects added", w.Tool("app", "slnx", "App.slnx"));
+
+        w.Write("other/core/Acme.Core/Acme.Core.csproj", project.Replace("<PropertyGroup>", "<PropertyGroup><PackageId>Acme.Other</PackageId>"));
+        w.Tool(".", "add", "other/core", "--at", ".");
+        Assert.Contains("'core' can be a/core or b/core; write it with its owner", w.ToolFails(1, ".", "only", "core", "--at", "."));
+        w.Tool(".", "only", "b/core", "--at", ".");
+        Assert.Equal("Acme.Other", w.Taken("."));
     }
 
     [Fact]
@@ -74,5 +118,30 @@ public sealed class ManyCheckoutsTests(Feed feed)
         Assert.DoesNotContain("read again", w.Tool(".", "dotnet", "--version"));
         w.Write("lib/Lib.slnx", "<Solution />");
         Assert.Contains("changed: lib", w.Tool(".", "dotnet", "--version"));
+    }
+
+    [Fact]
+    public void An_old_checkout_is_named_when_it_is_chosen_and_when_a_build_fails()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp("System.Console.WriteLine(Acme.Core.Fresh);", "Acme.Core");
+        w.Git("core", "init", "-q", "-b", "main");
+        w.Git("core", "add", ".");
+        w.Git("core", "commit", "-q", "-m", "old");
+        w.Git(".", "clone", "-q", "--bare", "core", "server/core.git");
+        w.Git("core", "remote", "add", "origin", w.At("server/core.git"));
+        w.Write("core/Acme.Core/Core.cs", """namespace Acme; public static class Core { public static string Name => "core-new"; public static string Fresh => "fresh"; }""");
+        w.Git("core", "commit", "-q", "-am", "new");
+        w.Git("core", "push", "-q", "origin", "main");
+        w.Git("core", "fetch", "-q", "origin");
+        w.Git("core", "reset", "-q", "--hard", "HEAD~1");
+        w.Tool(".", "add", "core", "--at", ".");
+
+        Assert.Contains("core is 1 commit behind origin/main, as fetched last", w.Tool(".", "only", "core", "--at", "."));
+        Assert.Contains("core is 1 commit behind origin/main, as fetched last. A member that is missing may be there", w.ToolFails(1, "app", "dotnet", "build", "App"));
+
+        w.Git("core", "merge", "-q", "--ff-only", "origin/main");
+        Assert.DoesNotContain("behind", w.Tool("app", "dotnet", "build", "App"));
+        Assert.Equal("fresh", w.RunApp());
     }
 }
