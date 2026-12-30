@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace DragoAnt.MonoRepo;
 
 /// <summary>A project of a checkout that makes a package. Keep: why the package cannot be replaced by the project.</summary>
-internal sealed record SourceProject(string PackageId, string Path, string Source, bool IsAnalyzer, string? Keep, string Frameworks = "", bool HasBuildFiles = false, bool HasAnalyzers = false);
+internal sealed record SourceProject(string PackageId, string Path, string Source, bool IsAnalyzer, string? Keep, string Frameworks = "", bool HasBuildFiles = false, bool HasAnalyzers = false, bool IsWholeCheckout = true);
 
 /// <summary>Finds the packages a checkout makes, by asking MSBuild about each of its projects.</summary>
 internal static class SourceScan
@@ -31,14 +31,16 @@ internal static class SourceScan
             var projects = new List<SourceProject>();
             foreach (var d in described.OrderBy(d => d[0].Length).ThenBy(d => d[0], StringComparer.Ordinal))
             {
-                if (d[1].Length == 0 || Is(d[2], false) || Is(d[3], true)) continue;
+                if (d[1].Length == 0 || Is(d[2], false) || Is(d[3], true) || d[16] != "0") continue;
                 if (projects.FirstOrDefault(p => p.PackageId.Equals(d[1], StringComparison.OrdinalIgnoreCase)) is { } first)
                 {
                     notes.Add($"{Paths.Relative(root, d[0])} is left out: {Paths.Relative(root, first.Path)} makes {d[1]} too");
                     continue;
                 }
                 var analyzer = Is(d[6], true) || Is(d[5], false) && d[9] != "0";
-                projects.Add(new SourceProject(d[1], Path.GetFullPath(d[0]), name, analyzer, Keep(d, analyzer), analyzer ? "" : LowestFrameworks(d[11]), d[7] != "0", !analyzer && d[9] != "0"));
+                projects.Add(new SourceProject(d[1], Path.GetFullPath(d[0]), name, analyzer, Keep(d, analyzer), analyzer ? "" : LowestFrameworks(d[11]), d[7] != "0", !analyzer && d[9] != "0", !File.Exists(source)));
+                if (d[15].Length > 0 && projects[^1].Keep == null)
+                    notes.Add($"{d[1]} adds files to its package while it is packed; what is more than its assembly, analyzers and build files is missing from source");
             }
             return (projects.OrderBy(p => p.PackageId, StringComparer.OrdinalIgnoreCase).ToList(), notes);
         }
@@ -64,8 +66,12 @@ internal static class SourceScan
     internal static string LowestFrameworks(string list)
     {
         var lowest = new Dictionary<string, (Version Version, string Name)>();
-        foreach (var name in list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct())
+        var names = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
+        foreach (var name in names)
         {
+            // net10.0-windows beside net10.0 or lower: whoever can use it can use the plain one.
+            if (Regex.Match(name, @"^net(\d+\.\d+)-") is { Success: true } platform
+                && names.Any(n => Regex.Match(n, @"^net(\d+\.\d+)$") is { Success: true } plain && Version.Parse(plain.Groups[1].Value) <= Version.Parse(platform.Groups[1].Value))) continue;
             var match = Regex.Match(name, @"^(netstandard|netcoreapp|net)(\d+\.\d+|\d{2,3})$");
             if (!match.Success) return "";
             var number = match.Groups[2].Value;
@@ -82,6 +88,8 @@ internal static class SourceScan
     static string? Keep(string[] d, bool analyzer) =>
         d[4].Contains("MSBuildSdk", StringComparison.OrdinalIgnoreCase) ? "it is an MSBuild SDK"
         : d[12] != "0" ? "it brings build files per target framework, which only NuGet can choose"
+        : d[14].Length > 0 ? "a .nuspec file says what is in it, which a project reference does not follow"
+        : d[13] != "0" ? "it brings more assemblies than its own"
         : d[8] != "0" ? "it brings content files, which a project reference does not"
         : d[10] != "0" ? "it brings native files, which a project reference does not"
         : Is(d[5], false) && !analyzer && d[7] == "0" ? "it has no assembly of its own"

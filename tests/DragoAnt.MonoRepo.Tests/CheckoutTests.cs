@@ -58,4 +58,26 @@ public sealed class CheckoutTests(Feed feed)
         Assert.Contains("Include=\"Acme.Renamed\"", w.Read(LevelFile.Of(".")));
         Assert.DoesNotContain("Include=\"Acme.Core\"", w.Read(LevelFile.Of(".")));
     }
+
+    [Fact]
+    public void A_listed_checkout_without_a_project_does_not_block_the_others()
+    {
+        using var w = new Workspace(feed);
+        w.Write("empty/Gone.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        w.Tool(".", "add", "core", "empty", "--at", ".");
+        File.Delete(w.At("empty/Gone.csproj"));
+
+        Assert.Contains("empty has no project; its packages are dropped", w.Tool(".", "sync", "--at", "."));
+        Assert.Contains("Acme.Lib", w.Tool(".", "add", "lib", "--at", "."));
+        w.Tool(".", "remove", "empty", "--at", ".");
+        Assert.Contains("empty has no project", w.ToolFails(1, ".", "add", "empty", "--at", "."));
+    }
+
+    [Fact]
+    public void A_folder_that_MSBuild_cannot_name_is_refused()
+    {
+        using var w = new Workspace(feed);
+        Directory.CreateDirectory(w.At("semi;colon"));
+        Assert.Contains("';' in its name", w.ToolFails(1, "semi;colon", "add", "../core", "--at", "."));
+    }
 }

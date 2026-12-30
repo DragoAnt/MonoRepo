@@ -10,6 +10,7 @@ public sealed class InstallTests(Feed feed)
     {
         using var w = new Workspace(feed);
         Assert.Contains("not installed", w.Tool(".", "status"));
+        Assert.Contains("it was not installed", w.Tool(".", "uninstall"));
         Assert.Contains("loads it", w.Tool(".", "install"));
         Assert.Contains($"installed {Program.Version}", w.Tool(".", "status"));
 

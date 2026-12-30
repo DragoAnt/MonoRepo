@@ -31,7 +31,10 @@
   </ItemGroup>
   <ItemGroup Condition="'$(ManagePackageVersionsCentrally)'=='true'">
     <PackageVersion Update="@(DA_MonoRepoNewVersion)" Version="%(DA_MonoRepoNewVersion.Version)" />
-    <PackageReference Update="@(DA_MonoRepoNewVersion)" VersionOverride="" />
+    <_DA_MonoRepoOverride Include="@(PackageReference->HasMetadata('VersionOverride'))" />
+    <_DA_MonoRepoNoOverride Include="@(DA_MonoRepoNewVersion)" Exclude="@(_DA_MonoRepoOverride)" />
+    <_DA_MonoRepoNewOverride Include="@(DA_MonoRepoNewVersion)" Exclude="@(_DA_MonoRepoNoOverride)" />
+    <PackageReference Update="@(_DA_MonoRepoNewOverride)" VersionOverride="%(_DA_MonoRepoNewOverride.Version)" />
   </ItemGroup>
 
 </Project>

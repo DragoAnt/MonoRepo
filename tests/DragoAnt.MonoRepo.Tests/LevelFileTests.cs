@@ -52,6 +52,23 @@ public sealed class LevelFileTests : IDisposable
         Assert.Contains(FilePath, Assert.Throws<ToolException>(() => LevelFile.Open(FilePath)).Message);
     }
 
+    [Fact]
+    public void An_item_of_another_kind_is_left_alone()
+    {
+        File.WriteAllText(FilePath, """
+            <Project><ItemGroup Label="Sources"><DA_MonoRepoSource Remove="x" /></ItemGroup>
+            <ItemGroup Label="Packages"><DA_MonoRepoPackage Include="A" /></ItemGroup><ItemGroup Label="Skip"><DA_MonoRepoPackage Update="B" /></ItemGroup></Project>
+            """);
+        var file = LevelFile.Open(FilePath);
+        Assert.Empty(file.Sources);
+        Assert.Empty(file.Packages);
+        Assert.False(file.Skips("B"));
+        file.AddSource(Path.Combine(_root, "a"));
+        file.Save();
+        Assert.Contains("Remove=\"x\"", File.ReadAllText(FilePath));
+        Assert.Equal([".gitignore", LevelFile.FileName], Directory.GetFiles(Path.GetDirectoryName(FilePath)!).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
     [Theory]
     [InlineData("add --help")]
     [InlineData("--help")]
@@ -69,6 +86,7 @@ public sealed class LevelFileTests : IDisposable
     [InlineData("status --at .", "status has no option '--at'")]
     [InlineData("attach A", "attach needs --to")]
     [InlineData("add x --at", "--at needs a value")]
+    [InlineData("add x --at --global", "--at needs a value")]
     [InlineData("add x --at . --global", "exclude each other")]
     public async Task Wrong_arguments_exit_with_2(string arguments, string message)
     {

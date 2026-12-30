@@ -25,7 +25,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             if (!Path.Exists(path)) throw new ToolException($"{path} does not exist");
             file.AddSource(path);
         }
-        Read(file);
+        Read(file, checkouts.Select(c => Path.GetFullPath(c, current)).ToList());
         return 0;
     }
 
@@ -44,8 +44,11 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         return 0;
     }
 
-    void Read(LevelFile file)
+    void Read(LevelFile file, IReadOnlyList<string>? added = null)
     {
+        // MSBuild reads these in a path, and would find no list or another one.
+        if (new[] { ";", "@(" }.FirstOrDefault(file.Level.Contains) is { } sign)
+            throw new ToolException($"MSBuild cannot use a list below a folder with '{sign}' in its name: {file.Level}");
         var projects = new List<SourceProject>();
         var notes = new List<string>();
         foreach (var source in file.Sources)
@@ -55,7 +58,15 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
                 notes.Add($"{source} does not exist any more; its packages are dropped. da-monorepo remove takes it out");
                 continue;
             }
-            var (found, said) = SourceScan.Run(source);
+            IReadOnlyList<SourceProject> found;
+            IReadOnlyList<string> said;
+            try { (found, said) = SourceScan.Run(source); }
+            // One that was listed before must not stand in the way of the others.
+            catch (ToolException e) when (added?.Any(a => Paths.Same(a, source)) != true)
+            {
+                notes.Add($"{e.Message}; its packages are dropped. da-monorepo sync reads it again");
+                continue;
+            }
             notes.AddRange(said);
             if (found.Count == 0) notes.Add($"{Paths.Relative(file.Level, source)} makes no package: no project there is packable");
             foreach (var project in found)

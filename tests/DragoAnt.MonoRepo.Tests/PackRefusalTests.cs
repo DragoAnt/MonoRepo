@@ -33,14 +33,15 @@ public sealed class PackRefusalTests(Feed feed)
     }
 
     [Fact]
-    public void A_folder_with_packages_is_refused_and_a_folder_of_ones_own_is_used()
+    public void A_folder_with_anything_in_it_is_refused_and_a_folder_of_ones_own_is_used()
     {
         using var w = PackChain.Create(feed);
-        w.Write("full/Old.1.0.0.nupkg", "");
+        w.Write("full/cache/mine/important.txt", "mine");
 
-        Assert.Contains("has packages already", w.ToolFails(1, "app", "pack", "App", "-o", "../full"));
+        Assert.Contains("is not empty", w.ToolFails(1, "app", "pack", "App", "-o", "../full"));
+        Assert.Equal("mine", w.Read("full/cache/mine/important.txt"));
         w.Tool("app", "pack", "App", "-o", "../out");
-        Assert.True(File.Exists(w.At("out/Acme.Lib.3.0.1.nupkg")));
+        Assert.Equal(["Acme.Core.3.0.0.nupkg", "Acme.Lib.3.0.1.nupkg"], Directory.GetFileSystemEntries(w.At("out")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -63,5 +64,17 @@ public sealed class PackRefusalTests(Feed feed)
 
         Assert.Contains("Acme.Core.3.0.0.nupkg", w.Tool("app", "pack", "App", "--version", "core=3.0.0"));
         Assert.Equal("lib-source+core-source", w.RunApp());
+    }
+
+    [Fact]
+    public void A_new_package_that_no_consumer_took_is_not_proved()
+    {
+        // Lib asks for the new Core, but nobody raised the version of Lib: the consumer gets the published Lib, and the old Core.
+        using var w = PackChain.Create(feed, lib: "2.0.0");
+
+        var said = w.ToolFails(1, "app", "pack", "App");
+
+        Assert.Contains("Acme.Core 3.0.0 was packed, and no consumer took it. Acme.Lib 2.0.0 is published already and asks for an older one", said);
+        Assert.DoesNotContain("Push in this order", said);
     }
 }

@@ -141,7 +141,7 @@ Docs: https://dragoant.github.io/MonoRepo/
             if (!args[i].StartsWith('-')) names.Add(args[i]);
             else if (!takes.Value.Options.Split(' ').Contains(args[i])) return Wrong($"{args[0]} has no option '{args[i]}'");
             else if (args[i] is not ("--at" or "--to" or "-o" or "--output" or "--version")) options[args[i]] = "";
-            else if (i + 1 >= args.Length) return Wrong($"{args[i]} needs a value");
+            else if (i + 1 >= args.Length || args[i + 1].StartsWith('-')) return Wrong($"{args[i]} needs a value");
             else if (args[i] == "--version") versions.Add(args[++i]);
             else options[args[i]] = args[++i];
         }
@@ -149,6 +149,8 @@ Docs: https://dragoant.github.io/MonoRepo/
         if (names.Count > takes.Value.Most) return Wrong($"{args[0]} does not take '{names[takes.Value.Most]}'");
         if (options.ContainsKey("--at") && options.ContainsKey("--global")) return Wrong("--at and --global exclude each other");
         if (args[0] is "attach" or "detach" && !options.ContainsKey("--to")) return Wrong($"{args[0]} needs --to <project name>");
+
+        if (options.TryGetValue("--at", out var at) && !Directory.Exists(Path.GetFullPath(at, current))) throw new ToolException($"the folder {Path.GetFullPath(at, current)} does not exist");
 
         var commands = new Commands(current, output, options.ContainsKey("--global"), options.GetValueOrDefault("--at"));
         switch (args[0])

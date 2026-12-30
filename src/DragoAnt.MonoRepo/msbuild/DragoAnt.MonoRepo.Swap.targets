@@ -136,24 +136,51 @@
     </PropertyGroup>
   </Target>
 
-  <!-- A project reference copies its assembly whatever ExcludeAssets says; a package does not. -->
+  <!-- A project reference copies its assembly whatever ExcludeAssets and IncludeAssets say; a package does not. -->
   <Target Name="DA_MonoRepoExcludeRuntime" BeforeTargets="AssignProjectConfiguration" Condition="'@(DA_MonoRepoSwapped)'!=''">
     <ItemGroup>
-      <ProjectReference Condition="'%(ProjectReference.DA_MonoRepoId)'!='' AND ('%(ProjectReference.ExcludeAssets)'=='all' OR $([System.String]::Copy('%(ProjectReference.ExcludeAssets)').ToLowerInvariant().Contains('runtime')))">
+      <ProjectReference Condition="'%(ProjectReference.DA_MonoRepoId)'!='' AND ('%(ProjectReference.ExcludeAssets)'=='all' OR ('%(ProjectReference.IncludeAssets)'!='' AND !$([System.Text.RegularExpressions.Regex]::IsMatch('%(ProjectReference.IncludeAssets)', '(?i)\b(all|runtime)\b'))) OR $([System.String]::Copy('%(ProjectReference.ExcludeAssets)').ToLowerInvariant().Contains('runtime')))">
         <Private>false</Private>
       </ProjectReference>
     </ItemGroup>
   </Target>
 
-  <Target Name="DA_MonoRepoNoPackOnBuild" BeforeTargets="BeforeBuild" Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!=''">
+  <!-- Every listed source project this one was compiled with, also one that another project of the repository brings. -->
+  <Target Name="DA_MonoRepoMarkSourceBuild" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <_DA_MonoRepoListedPath Include="@(DA_MonoRepoPackage->'%(Path)')" />
+      <_DA_MonoRepoListedProject Include="@(_DA_MonoRepoListedPath->'%(FullPath)')" />
+      <_DA_MonoRepoBuiltWith Include="@(ReferencePath->'%(MSBuildSourceProjectFile)')" Condition="'%(ReferencePath.MSBuildSourceProjectFile)'!=''" />
+      <_DA_MonoRepoBuiltWithOther Include="@(_DA_MonoRepoBuiltWith)" Exclude="@(_DA_MonoRepoListedProject)" />
+      <_DA_MonoRepoFromSource Include="@(_DA_MonoRepoBuiltWith)" Exclude="@(_DA_MonoRepoBuiltWithOther)" />
+    </ItemGroup>
     <PropertyGroup>
-      <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+      <_DA_MonoRepoUsedSource Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!='' OR '@(_DA_MonoRepoFromSource)'!=''">true</_DA_MonoRepoUsedSource>
     </PropertyGroup>
+    <MakeDir Directories="$(_DA_MonoRepoMarks)" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Guard.targets" DestinationFiles="$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).monorepo.guard.targets" SkipUnchangedFiles="true" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
+    <Touch Files="$(_DA_MonoRepoMarks)$(Configuration)-$(TargetFramework)" AlwaysCreate="true" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
+    <Delete Files="$(_DA_MonoRepoMarks)$(Configuration)-$(TargetFramework)" Condition="'$(_DA_MonoRepoUsedSource)'!='true'" />
   </Target>
 
-  <Target Name="DA_MonoRepoRefusePack" BeforeTargets="GenerateNuspec;_GetFrameworksWithSuppressedDependencies;_GetBuildOutputFilesWithTfm"
-          Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!=''">
-    <Error File="$(MSBuildProjectFullPath)" Code="DAMR004" Text="$(MSBuildProjectName) is not packed with the switch on: the package would depend on versions that exist only on this machine. Fix: Pack without it: dotnet pack -p:DA_MonoRepoEnabled=false. This error cannot be silenced. Docs: $(_DA_MonoRepoDocs)#damr004" />
+  <Target Name="DA_MonoRepoTakenFromSource" Returns="@(DA_MonoRepoSwapped)" />
+
+  <!-- Each project follows its own nearest list, so two of them can disagree about one package. The build would be green, and the
+       program would look for the version of the source project and not find it. -->
+  <Target Name="DA_MonoRepoCheckAgree" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(DesignTimeBuild)'!='true' AND '@(ProjectReference)'!=''">
+    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="DA_MonoRepoTakenFromSource" SkipNonexistentTargets="true" BuildInParallel="true"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+             Condition="'@(_MSBuildProjectReferenceExistent)'!='' AND '%(_MSBuildProjectReferenceExistent.BuildReference)'!='false' AND '%(_MSBuildProjectReferenceExistent.ReferenceOutputAssembly)'!='false'">
+      <Output TaskParameter="TargetOutputs" ItemName="_DA_MonoRepoTaken" />
+    </MSBuild>
+    <ItemGroup>
+      <_DA_MonoRepoHerePackage Include="@(ResolvedCompileFileDefinitions->'%(NuGetPackageId)');@(RuntimeCopyLocalItems->'%(NuGetPackageId)')" />
+      <_DA_MonoRepoAgreed Include="@(_DA_MonoRepoTaken)" Exclude="@(_DA_MonoRepoHerePackage)" />
+      <_DA_MonoRepoDisagreed Include="@(_DA_MonoRepoTaken)" Exclude="@(_DA_MonoRepoAgreed)" />
+    </ItemGroup>
+    <Error File="$(MSBuildProjectFullPath)" Code="DAMR006" Condition="'@(_DA_MonoRepoDisagreed)'!=''" Text="$(MSBuildProjectName) takes the package @(_DA_MonoRepoDisagreed->Distinct(), ', '), and $([System.IO.Path]::GetFileName('%(_DA_MonoRepoDisagreed.MSBuildSourceProjectFile)')) was built with its source project: two lists disagree. Fix: Build with da-monorepo dotnet from the folder of $(MSBuildProjectName)'s list, then all projects follow that list. Or: Skip the package in the list above both. This error cannot be silenced. Docs: $(_DA_MonoRepoDocs)#damr006" />
   </Target>
 
 </Project>

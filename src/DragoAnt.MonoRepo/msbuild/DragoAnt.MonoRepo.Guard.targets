@@ -1,0 +1,36 @@
+<Project>
+
+  <!-- What a build with source projects left in bin/ must not get into a package. Such a build leaves a mark in obj/, an ordinary
+       one removes it. It also copies this file into obj/, where MSBuild reads it without da-monorepo, because a later
+       dotnet pack with the option no-build may come from anywhere. -->
+  <PropertyGroup>
+    <_DA_MonoRepoMarks>$(MSBuildProjectExtensionsPath)monorepo.built/</_DA_MonoRepoMarks>
+  </PropertyGroup>
+
+  <Target Name="DA_MonoRepoForgetSourceBuild" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DA_MonoRepoLoaded);$(DA_MonoRepoEnabled)'!='true;true'">
+    <Delete Files="$(_DA_MonoRepoMarks)$(Configuration)-$(TargetFramework)" />
+  </Target>
+
+  <Target Name="DA_MonoRepoForgetAll" AfterTargets="Clean">
+    <RemoveDir Directories="$(_DA_MonoRepoMarks)" />
+  </Target>
+
+  <Target Name="_DA_MonoRepoFindMarks">
+    <ItemGroup>
+      <_DA_MonoRepoMark Remove="@(_DA_MonoRepoMark)" />
+      <_DA_MonoRepoMark Include="$(_DA_MonoRepoMarks)$(Configuration)-*" />
+    </ItemGroup>
+  </Target>
+
+  <!-- GeneratePackageOnBuild: the build goes on, without the package. -->
+  <Target Name="DA_MonoRepoNoPackOnBuild" AfterTargets="DispatchToInnerBuilds;DA_MonoRepoMarkSourceBuild" DependsOnTargets="_DA_MonoRepoFindMarks">
+    <PropertyGroup Condition="'@(_DA_MonoRepoMark)'!=''">
+      <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="DA_MonoRepoRefusePack" BeforeTargets="GenerateNuspec" DependsOnTargets="_DA_MonoRepoFindMarks">
+    <Error Condition="'@(_DA_MonoRepoMark)'!=''" File="$(MSBuildProjectFullPath)" Code="DAMR004" Text="$(MSBuildProjectName) is not packed: its last build used source projects, and the package would depend on versions that exist only on this machine. Fix: Build and pack without the switch: da-monorepo pack, or dotnet pack -p:DA_MonoRepoEnabled=false without --no-build. This error cannot be silenced. Docs: https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md#damr004" />
+  </Target>
+
+</Project>

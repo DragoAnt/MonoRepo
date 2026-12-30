@@ -48,10 +48,13 @@ Switching on or off changes `obj`, so the next build restores. `dotnet build` do
 
 ## Limits
 
-- **What only NuGet can choose.** A package with content files, native files or build files per target framework stays a package, and so does an MSBuild SDK. `add` says which and why. `da-monorepo use <package>` takes the project all the same.
+- **What a project cannot bring.** A package with content files, native files, more assemblies than its own, build files per target framework or a `.nuspec` file stays a package, and so does an MSBuild SDK. `add` says which and why. `da-monorepo use <package>` takes the project all the same.
 - **Packages behind packages.** `Shop` uses the package `Acme.Lib`, and only `Acme.Core` is a source: nothing in `Shop` references `Acme.Core`, so there is nothing to switch. The build warns with [`DAMR003`](../reference/codes.md#damr003); `da-monorepo attach Acme.Core --to Shop` adds the reference.
 - **One `obj` per checkout.** Two consumers that build the same checkout with different lists restore it again each time, and must not build at the same moment. Give each its own worktree.
-- **Folder names.** The .NET SDK cannot build a project in a folder with an escape such as `%20` in its name.
+- **Files that a target packs.** Which files a project packs is read without running its targets. A project whose own target adds a generator or another assembly while it is packed is listed as if it had none. `add` prints a note when the project uses `TargetsForTfmSpecificContentInPackage`; any other target is not seen. `da-monorepo skip` such a package.
+- **Lock files** stay as they are, except in a repository that sets `CustomAfterMicrosoftCommonCrossTargetingTargets` itself: there the lock file of a project with several target frameworks is written again.
+- **Folder names.** The .NET SDK cannot build a project in a folder with an escape such as `%20` in its name, and MSBuild cannot use a list below a folder with `;` or `@(` in its name; `add` refuses that.
+- **A checkout that is gone.** When the project of a listed package does not exist any more, the package is used. The build does not say so; `da-monorepo status` does.
 - **Target frameworks.** A project whose target framework the source does not have keeps the package, and the build says so. The .NET SDK of the consumer builds the source, so it must know the source's frameworks.
 - **`GeneratePathProperty`.** `$(PkgAcme_Core)` is empty: there is no package folder.
 - **Cycles.** A repository whose package uses, through another repository, an older version of itself has no cycle between packages, but has one between projects. `da-monorepo skip` one of them.

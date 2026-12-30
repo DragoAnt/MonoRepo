@@ -67,6 +67,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 | `asks for <package> <old>, and the checkout makes <new>` | raise that version in the library; it is a real mistake |
 | `is published already; the published one is used` | when you changed that package, its version has to be raised: propose the number, the user decides |
 | `a version that is never published` | ask the user which version the release will have, then `--version <checkout>=<version>` |
+| `was packed, and no consumer took it` | the version of the package between them was not raised; propose it |
 | `Do not publish them` | the consumer fails with the packages: fix it, never skip it |
 
 ## Leave to the user
@@ -82,6 +83,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 | `DAMR003` | the command after `Fix:`, when the change in that package matters for this project; otherwise `skip` |
 | `DAMR004` | `da-monorepo pack`, or one project with `-p:DA_MonoRepoEnabled=false`. Never work around it |
 | `DAMR005` | the tool is older than the file: tell the user to update it |
+| `DAMR006` | build with `da-monorepo dotnet` in the repository whose list has the `skip` |
 
 - `stays a package: it brings …`: expected. `da-monorepo use <package>` takes the source without that part; tell the user what is missing.
 - `NU1201` or `NETSDK1045` in a source project: the consumer's framework or .NET SDK does not fit the checkout. Do not change the target frameworks to get around it; report it.

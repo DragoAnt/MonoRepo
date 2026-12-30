@@ -10,6 +10,7 @@
     <ItemGroup Condition="'$(IsCrossTargetingBuild)'!='true'">
       <_DA_Reference Include="@(PackageReference)" As="Package" Of="$(MSBuildProjectFullPath)" />
       <_DA_Reference Include="@(ProjectReference->'%(FullPath)')" As="Project" Of="$(MSBuildProjectFullPath)" />
+      <_DA_Reference Include="$(ProjectAssetsFile)" As="Assets" Of="$(MSBuildProjectFullPath)" Condition="'$(ProjectAssetsFile)'!=''" />
       <!-- A package sets these, so they are known after a restore. -->
       <_DA_Reference Include="$(MSBuildProjectFullPath)" As="Test" Of="$(MSBuildProjectFullPath)" Condition="'$(IsTestProject)'=='true' OR '$(IsTestingPlatformApplication)'=='true'" />
     </ItemGroup>

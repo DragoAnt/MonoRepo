@@ -33,4 +33,20 @@ public sealed class PackTests(Feed feed)
         w.Tool("app", "dotnet", "build", "App");
         Assert.Equal("lib-source+core-source", w.RunApp());
     }
+
+    [Theory]
+    [InlineData("lib/Acme.Lib")]
+    [InlineData("core/Acme.Core")]
+    public void What_a_source_build_left_is_not_packed_by_a_plain_dotnet_pack(string project)
+    {
+        using var w = new Workspace(feed);
+        w.Tool(".", "add", "core", "lib", "--at", ".");
+        w.Tool(".", "dotnet", "build", "lib/Acme.Lib", "-c", "Release");
+
+        Assert.Contains("error DAMR004", w.DotnetFails(".", "pack", project, "--no-build", "-o", "out"));
+
+        // An ordinary build, or a pack that builds, puts it right.
+        w.Dotnet(".", "pack", project, "-o", "out");
+        w.Dotnet(".", "pack", project, "--no-build", "-o", "out");
+    }
 }
