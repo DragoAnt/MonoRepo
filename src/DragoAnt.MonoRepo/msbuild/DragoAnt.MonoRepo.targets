@@ -20,9 +20,10 @@
   </PropertyGroup>
 
   <!-- The solution that da-monorepo slnx wrote is a switch of its own: its projects, and those they reference, are built from source.
-       Its folder stands for the folder a build starts in. -->
+       Its folder stands for the folder a build starts in. The lists below ask for DA_MonoRepoEnabled, so it is set before them. -->
   <PropertyGroup Condition="'$(_DA_MonoRepoAsked)'=='' AND $(SolutionFileName.EndsWith('.da-monorepo.slnx', StringComparison.OrdinalIgnoreCase))">
     <_DA_MonoRepoAsked>true</_DA_MonoRepoAsked>
+    <DA_MonoRepoEnabled>true</DA_MonoRepoEnabled>
     <_DA_MonoRepoStart>$([MSBuild]::GetDirectoryNameOfFileAbove('$(SolutionDir)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoStart>
     <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='' AND '$(_DA_MonoRepoStart)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoStart)', '$(_DA_MonoRepoList)'))</DA_MonoRepoFile>
     <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='$(DA_MonoRepoGlobalFile)'">$(_DA_MonoRepoOverGlobal)</DA_MonoRepoFile>

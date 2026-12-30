@@ -40,6 +40,39 @@ public sealed class SolutionTests(Feed feed)
     }
 
     [Fact]
+    public void The_solution_for_an_ide_has_what_the_source_projects_reference_too()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        const string unpacked = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>";
+        w.Write("core/Acme.Deep/Acme.Deep.csproj", unpacked + "</Project>");
+        w.Write("core/Acme.Inner/Acme.Inner.csproj", unpacked + "<ItemGroup><ProjectReference Include=\"../Acme.Deep/Acme.Deep.csproj\" /></ItemGroup></Project>");
+        w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj")
+            .Replace("</Project>", "<ItemGroup><ProjectReference Include=\"../Acme.Inner/Acme.Inner.csproj\" PrivateAssets=\"all\" /></ItemGroup></Project>"));
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+        Assert.Contains("4 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        var solution = w.Read("app/.da-monorepo/App.da-monorepo.slnx");
+        Assert.Contains("../../core/Acme.Inner/Acme.Inner.csproj", solution);
+        Assert.Contains("../../core/Acme.Deep/Acme.Deep.csproj", solution);
+    }
+
+    [Fact]
+    public void A_property_of_the_user_in_the_list_counts_in_the_solution_for_an_ide()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Tool("app", "install");
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+        w.Tool("app", "slnx", "App.slnx");
+        var list = LevelFile.Of("app");
+        w.Write(list, w.Read(list).Replace("</Project>", "<PropertyGroup Condition=\"'$(DA_MonoRepoEnabled)'=='true'\"><AcmeRequired>false</AcmeRequired></PropertyGroup></Project>"));
+        Assert.Equal("false", w.Dotnet("app", "msbuild", "App/App.csproj", "-getProperty:AcmeRequired", "-p:SolutionFileName=App.da-monorepo.slnx", "-p:SolutionDir=" + w.At("app/.da-monorepo/")).Trim());
+        Assert.Equal("", w.Dotnet("app", "msbuild", "App/App.csproj", "-getProperty:AcmeRequired", "-p:SolutionFileName=App.slnx").Trim());
+    }
+
+    [Fact]
     public void Installed_the_second_solution_switches_and_the_first_one_does_not()
     {
         using var w = new Workspace(feed);
