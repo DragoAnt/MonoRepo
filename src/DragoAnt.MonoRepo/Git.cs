@@ -55,6 +55,18 @@ internal static class Git
         if (!File.Exists(ignore)) File.WriteAllText(ignore, "# Local files of da-monorepo\n*\n");
     }
 
+    /// <summary>
+    /// Hides a folder and holds it until the result is disposed; another command that wants to hold it waits.
+    /// What is held is the .gitignore: a file of its own would be left over, because another command can wait on a deleted one.
+    /// </summary>
+    public static FileStream Hold(string directory, TimeSpan limit, Action waiting) => Files.Retry(() =>
+        {
+            HiddenFolder(directory);
+            // Git reads it meanwhile. Elsewhere than on Windows only None keeps another one out, and git does not ask.
+            return new FileStream(Path.Combine(directory, ".gitignore"), FileMode.Open, FileAccess.ReadWrite, OperatingSystem.IsWindows() ? FileShare.Read : FileShare.None);
+        },
+        limit, waiting);
+
     static string? Ask(string directory, params string[] arguments)
     {
         try

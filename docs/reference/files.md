@@ -7,8 +7,7 @@ Everything local of a folder is in `.da-monorepo`. Git does not see it, because 
 | `Directory.MonoRepo.props` | the list: packages, and the projects that make them. MSBuild reads it in each build | `add` and the other commands that choose |
 | `<name>.da-monorepo.slnx` | the solution with the source projects | `slnx` |
 | `packages/` | what was packed and tested, and a package cache for that | `pack` |
-| `lock`, `pack.lock` | empty; a command that changes the list, or a `pack`, holds it, and the next one waits | all that change the list; `pack` |
-| `.gitignore` | hides the folder and itself | all of them |
+| `.gitignore` | hides the folder and itself. A command that changes the list holds it meanwhile, and the next one waits; `pack` does the same with the one in `packages/` | all of them |
 
 Delete the folder, and the repository builds with packages only. `git clean -fdx` deletes it too; `git clean -fdx -e .da-monorepo` does not.
 

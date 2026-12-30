@@ -11,6 +11,13 @@ internal sealed class UnreadException(string message) : ToolException(message);
 
 internal static class Files
 {
+    /// <summary>The empty file that 0.1.0 held, and left.</summary>
+    public static void DeleteLeftover(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a 0.1.0 works right now */ }
+    }
+
     /// <summary>Tries again while another process has the file. Anything else that is in the way gets two seconds. <paramref name="denied"/>: here "access denied" says it too.</summary>
     public static T Retry<T>(Func<T> action, TimeSpan limit, Action? waiting = null, bool denied = false)
     {

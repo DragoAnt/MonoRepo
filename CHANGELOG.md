@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- No empty `lock` and `pack.lock` in `.da-monorepo` any more; those of 0.1.0 are deleted with the next change. Do not change one list with 0.1.0 and 0.1.1 at the same moment: they do not wait for each other.
+
 ## 0.1.0
 
 First stable version. What it does:
