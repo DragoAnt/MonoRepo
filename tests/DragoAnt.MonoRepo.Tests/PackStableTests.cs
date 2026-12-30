@@ -61,12 +61,14 @@ public sealed class PackStableTests(Feed feed)
     {
         using var w = PackChain.Create(feed);
         w.Write("app/.da-monorepo/packages/Acme.Old.1.0.0.nupkg", "");
-        var held = new FileStream(w.At("app/.da-monorepo/pack.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        w.Write("app/.da-monorepo/pack.lock", "");
+        var held = Git.Hold(w.At("app/.da-monorepo/packages"), TimeSpan.FromSeconds(5), () => { });
         var second = Task.Run(() => w.Tool("app", "pack", "App"), TestContext.Current.CancellationToken);
         Assert.NotSame(second, await Task.WhenAny(second, Task.Delay(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken)));
         Assert.True(File.Exists(w.At("app/.da-monorepo/packages/Acme.Old.1.0.0.nupkg")));
         await held.DisposeAsync();
         var said = await second;
         Assert.Contains("made by the last run: Acme.Old.1.0.0.nupkg", said);
+        Assert.False(File.Exists(w.At("app/.da-monorepo/pack.lock")));
     }
 }

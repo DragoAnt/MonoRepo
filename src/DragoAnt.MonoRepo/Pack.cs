@@ -161,8 +161,8 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         if (System.Environment.GetEnvironmentVariable(Running) is { Length: > 0 } outer && Paths.Same(outer, Local))
             throw new ToolException($"a pack of {Local} started this one, and would wait for itself");
         Git.HiddenFolder(Local);
-        return Files.Retry(() => new FileStream(Path.Combine(Local, "pack.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
-            TimeSpan.FromHours(1), () => Console.Error.WriteLine($"da-monorepo: another pack works in {Local}; waiting for it"));
+        Files.DeleteLeftover(Path.Combine(Local, "pack.lock"));
+        return Git.Hold(Path.Combine(Local, "packages"), TimeSpan.FromHours(1), () => Console.Error.WriteLine($"da-monorepo: another pack works in {Local}; waiting for it"));
     }
 
     void Prepare(string? folder)

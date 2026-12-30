@@ -47,15 +47,10 @@ internal sealed class LevelFile : IDisposable
         path = System.IO.Path.GetFullPath(path);
         // Beside the list: whoever can change that one can lock it, whatever its folder for temporary files is.
         var directory = System.IO.Path.GetDirectoryName(path)!;
-        var held = Files.Retry(() =>
-            {
-                if (!Paths.Same(path, GlobalPath)) Git.HiddenFolder(directory);
-                else System.IO.Directory.CreateDirectory(directory);
-                return new FileStream(System.IO.Path.Combine(directory, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            },
-            TimeSpan.FromMinutes(10), () => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it"));
+        var held = Git.Hold(directory, TimeSpan.FromMinutes(10), () => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it"));
         try
         {
+            Files.DeleteLeftover(System.IO.Path.Combine(directory, "lock"));
             var file = Open(path);
             file._lock = held;
             return file;
@@ -79,9 +74,8 @@ internal sealed class LevelFile : IDisposable
         held.Dispose();
         try
         {
-            if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) is not ("lock" or ".gitignore"))) return;
+            if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) != ".gitignore")) return;
             File.Delete(held.Name);
-            File.Delete(System.IO.Path.Combine(directory, ".gitignore"));
             System.IO.Directory.Delete(directory);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* another command has it by now */ }

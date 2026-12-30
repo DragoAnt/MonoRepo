@@ -122,6 +122,21 @@ public sealed class ReadAgainTests(Feed feed)
     }
 
     [Fact]
+    public void A_change_leaves_no_lock_file_and_git_sees_nothing_meanwhile()
+    {
+        using var w = new Workspace(feed);
+        w.Git("core", "init", "-q");
+        w.Git("core", "add", ".");
+        w.Write("core/.da-monorepo/lock", "");
+
+        w.Tool("core", "add", ".");
+
+        Assert.Equal([".gitignore", LevelFile.FileName], Directory.GetFiles(w.At("core/.da-monorepo")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        using var held = LevelFile.OpenToChange(w.At(LevelFile.Of("core")));
+        Assert.DoesNotContain(".da-monorepo", w.Git("core", "status", "--porcelain", "-uall"));
+    }
+
+    [Fact]
     public void A_new_project_counts_in_a_checkout_without_a_solution_too()
     {
         using var w = new Workspace(feed);
