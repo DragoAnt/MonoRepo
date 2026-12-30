@@ -228,7 +228,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         foreach (var name in names)
             if (!use) { if (!file.Unuse(name)) throw new ToolException($"{file.Path} does not use {name}"); }
             else if (pool.Any(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase))) file.Use(name);
-            else throw new ToolException($"no file lists a package '{name}' (see da-monorepo status)");
+            else throw new ToolException($"no list has a package '{name}' (see da-monorepo status)");
         file.Save();
         output.WriteLine(use ? $"{string.Join(", ", names)}: from source, without the build or content files of the package" : $"{string.Join(", ", names)}: back to the default");
         return 0;
@@ -248,7 +248,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         var file = attach ? LevelFile.Open(FilePath) : Existing();
         if (Path.GetExtension(project).ToLowerInvariant() is ".csproj" or ".fsproj" or ".vbproj") project = Path.GetFileNameWithoutExtension(project);
         if (attach && !MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages.Any(p => p.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))
-            throw new ToolException($"no file lists a package '{package}' (see da-monorepo status)");
+            throw new ToolException($"no list has a package '{package}' (see da-monorepo status)");
         if (attach) file.Attach(package, project);
         else if (!file.Detach(package, project)) throw new ToolException($"{file.Path} does not attach {package} to {project}");
         file.Save();
