@@ -18,11 +18,12 @@ src/
    dotnet tool install --global DragoAnt.MonoRepo --prerelease
    ```
 
-2. In `Shop`, list the checkout. The tool asks MSBuild which packages it makes:
+2. In the folder above the two, list the checkout once. The tool asks MSBuild which packages it makes, and every repository below finds the list:
 
    ```sh
+   cd src
+   da-monorepo add Core --at .
    cd Shop
-   da-monorepo add ../Core
    ```
 
 3. Build with `da-monorepo` in front:
@@ -42,9 +43,9 @@ src/
 
 ## Go back
 
-`dotnet build` without the tool uses the package. `git status` is clean in both repositories.
+`dotnet build` without the tool uses the package, unless you switched it on with `enable`. `git status` is clean in both repositories.
 
 ## Next
 
-- Several repositories side by side: one list above them serves all, `da-monorepo add Core Lib --at .` in `src` ([how](./how-tos/work-in-your-checkouts.md)).
-- Another way to work: [Choose your setup](./how-tos/choose-your-setup.md).
+- [Cases](./cases.md): a task folder with worktrees, other repositories for each task, several repositories in one solution, and how to turn it off.
+- [Choose your setup](./how-tos/choose-your-setup.md): command line or IDE, for one folder or the whole machine.

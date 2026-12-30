@@ -62,13 +62,16 @@ internal static class MsBuild
         ];
     }
 
+    /// <summary>The variable that makes a list give everything, also what only and skip take out.</summary>
+    public const string ListAll = "DA_MonoRepoListAll";
+
     /// <summary>What a folder's files and the global one add up to.</summary>
-    public static Pool PoolAt(string directory)
+    public static Pool PoolAt(string directory, bool all = false)
     {
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
         var (exit, output, error) = Capture(directory,
             ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
-            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath));
+            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
         using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),

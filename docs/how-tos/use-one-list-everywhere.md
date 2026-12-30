@@ -4,16 +4,24 @@ You debug a library in many repositories, in different folders. One global list 
 
 ```mermaid
 flowchart TB
-    G["~/.dragoant/Directory.MonoRepo.props<br/>lists /src/Core"] --> A[/src/Shop/]
-    G --> B[/clients/one/Portal/]
-    G --> C[/clients/two/Api/]
+    G["global list: /src/Core"] --> A["/src/Shop"]
+    G --> B["/clients/one/Portal"]
+    G --> C["/clients/two/Api"]
 ```
 
 ```sh
 da-monorepo add /src/Core --global
 ```
 
-It is stored in your user folder: `~/.dragoant/Directory.MonoRepo.props`, on Windows `C:\Users\<you>\.dragoant\Directory.MonoRepo.props`. The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place.
+It is the same folder, `.da-monorepo`, in the local application data of the user:
+
+| System | Place |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\.da-monorepo` |
+| Linux | `~/.local/share/.da-monorepo`, or below `$XDG_DATA_HOME` when that is set |
+| macOS | `~/Library/Application Support/.da-monorepo` |
+
+The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place.
 
 When all repositories are below one folder, a [list in that folder](./work-in-your-checkouts.md#one-list-above-the-repositories) is enough.
 

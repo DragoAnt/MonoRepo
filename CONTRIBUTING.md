@@ -16,7 +16,7 @@ You need the .NET SDK 11, and git. Everything else comes with the restore.
 dotnet test --solution MonoRepo.slnx
 ```
 
-A test that builds must fail without the change it is for. A new message has the shape of the ones in [docs/codes.md](./docs/reference/codes.md), and a section there.
+A test that builds must fail without the change it is for. A new message has the shape of the ones in [docs/reference/codes.md](./docs/reference/codes.md), and a section there.
 
 ## Where to change what
 

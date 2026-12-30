@@ -9,7 +9,7 @@ internal static class Hook
     static readonly string[] EngineFiles = ["DragoAnt.MonoRepo.targets", "DragoAnt.MonoRepo.Restore.targets", "DragoAnt.MonoRepo.Swap.targets", "DragoAnt.MonoRepo.Guard.targets"];
 
     static string Extensions => Environment.GetEnvironmentVariable("MSBuildUserExtensionsPath") is { Length: > 0 } path
-        ? path : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "MSBuild");
+        ? path : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Microsoft", "MSBuild");
 
     static string Engine => Path.Combine(Extensions, "DragoAnt.MonoRepo");
 

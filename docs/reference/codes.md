@@ -15,7 +15,7 @@ Every warning and error of `da-monorepo` in a build. `DAMR002` to `DAMR006` are 
 
 **Source projects are used instead of packages**
 
-`DAMR001` (warning): not a problem. The terminal logger prints no messages, so there the line about the switch is a warning. Any other logger gets it as a message without a code. It never becomes an error, also with `TreatWarningsAsErrors`.
+`DAMR001` (warning): not a problem. The terminal logger prints no messages, so there the line about the switch is a warning. Any other logger gets it as a message without a code. The line `keeps packages, because the source has no target framework for it` has this code too: that package is not taken from source. It never becomes an error, also with `TreatWarningsAsErrors`.
 
 **Silence:** `<NoWarn>$(NoWarn);DAMR001</NoWarn>`.
 
@@ -35,7 +35,7 @@ This error cannot be silenced.
 
 **A listed package is still used as a package**
 
-`DAMR003` (warning): the project does not reference the package itself. Another package brings it, or a project of a checkout where the package is not switched ([which file counts](./files.md#which-file-counts)).
+`DAMR003` (warning): the project does not reference the package itself. Another package brings it, or a project of a checkout where the package is not switched ([which file counts](./files.md#which-list-counts)).
 
 **Fix:** when a project of another checkout brings it, switch that one on too: `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>`. When a package brings it that is not listed: `da-monorepo add <checkout of that package>`, or only this one: `da-monorepo attach <package> --to <project>`.
 

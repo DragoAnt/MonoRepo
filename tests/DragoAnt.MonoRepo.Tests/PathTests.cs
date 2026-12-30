@@ -20,6 +20,6 @@ public sealed class PathTests(Feed feed)
         Assert.Contains(w.At(name), w.Tool(".", "status"));
         w.Tool(name, "status");
         w.Tool(".", "skip", name, "--global");
-        Assert.DoesNotContain("Acme.Core", w.Tool(".", "status"));
+        Assert.DoesNotContain("Acme.Core", w.Taken("."));
     }
 }

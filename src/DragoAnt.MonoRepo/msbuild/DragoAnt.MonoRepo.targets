@@ -1,29 +1,37 @@
 <Project>
 
-  <!-- Swaps PackageReference for ProjectReference, for the packages listed in .monorepo/Directory.MonoRepo.props files.
+  <!-- Swaps PackageReference for ProjectReference, for the packages listed in .da-monorepo/Directory.MonoRepo.props files.
        Imported by AfterMicrosoftNETSdkTargets, after Directory.Build.targets, so it sees every reference of the project. -->
 
   <PropertyGroup>
     <DA_MonoRepoLoaded>true</DA_MonoRepoLoaded>
     <_DA_MonoRepoAsked>$(DA_MonoRepoEnabled)</_DA_MonoRepoAsked>
-    <DA_MonoRepoGlobalFile Condition="'$(DA_MonoRepoGlobalFile)'==''">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.dragoant/Directory.MonoRepo.props</DA_MonoRepoGlobalFile>
-    <_DA_MonoRepoList>.monorepo/Directory.MonoRepo.props</_DA_MonoRepoList>
+    <DA_MonoRepoGlobalFile Condition="'$(DA_MonoRepoGlobalFile)'==''">$([System.Environment]::GetFolderPath(SpecialFolder.LocalApplicationData, SpecialFolderOption.DoNotVerify))/.da-monorepo/Directory.MonoRepo.props</DA_MonoRepoGlobalFile>
+    <DA_MonoRepoGlobalFile>$([MSBuild]::NormalizePath('$(DA_MonoRepoGlobalFile)'))</DA_MonoRepoGlobalFile>
+    <_DA_MonoRepoList>.da-monorepo/Directory.MonoRepo.props</_DA_MonoRepoList>
+    <!-- A folder can be below the global list, as the one for temporary files is. That list is read anyway, so whoever finds it on
+         the way up goes on with the next one above it. The list files use this property too. -->
+    <_DA_MonoRepoOverGlobal>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoGlobalFile)))))))</_DA_MonoRepoOverGlobal>
+    <_DA_MonoRepoOverGlobal Condition="'$(_DA_MonoRepoOverGlobal)'!=''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(_DA_MonoRepoOverGlobal)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoOverGlobal>
+    <_DA_MonoRepoOverGlobal Condition="'$(_DA_MonoRepoOverGlobal)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoOverGlobal)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoOverGlobal>
     <_DA_MonoRepoNearest>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoNearest>
     <_DA_MonoRepoNearest Condition="'$(_DA_MonoRepoNearest)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoNearest)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoNearest>
+    <_DA_MonoRepoNearest Condition="'$(_DA_MonoRepoNearest)'=='$(DA_MonoRepoGlobalFile)'">$(_DA_MonoRepoOverGlobal)</_DA_MonoRepoNearest>
   </PropertyGroup>
 
   <!-- The solution that da-monorepo slnx wrote is a switch of its own: its projects, and those they reference, are built from source.
        Its folder stands for the folder a build starts in. -->
-  <PropertyGroup Condition="'$(_DA_MonoRepoAsked)'=='' AND $(SolutionFileName.EndsWith('.monorepo.slnx', StringComparison.OrdinalIgnoreCase))">
+  <PropertyGroup Condition="'$(_DA_MonoRepoAsked)'=='' AND $(SolutionFileName.EndsWith('.da-monorepo.slnx', StringComparison.OrdinalIgnoreCase))">
     <_DA_MonoRepoAsked>true</_DA_MonoRepoAsked>
     <_DA_MonoRepoStart>$([MSBuild]::GetDirectoryNameOfFileAbove('$(SolutionDir)', '$(_DA_MonoRepoList)'))</_DA_MonoRepoStart>
     <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='' AND '$(_DA_MonoRepoStart)'!=''">$([MSBuild]::NormalizePath('$(_DA_MonoRepoStart)', '$(_DA_MonoRepoList)'))</DA_MonoRepoFile>
+    <DA_MonoRepoFile Condition="'$(DA_MonoRepoFile)'=='$(DA_MonoRepoGlobalFile)'">$(_DA_MonoRepoOverGlobal)</DA_MonoRepoFile>
   </PropertyGroup>
 
-  <!-- DA_MonoRepoFile is the file, in .monorepo/, of the folder a build starts in. A project below it finds it, or a nearer one, by itself;
+  <!-- DA_MonoRepoFile is the file, in .da-monorepo/, of the folder a build starts in. A project below it finds it, or a nearer one, by itself;
        a project of another checkout gets it from here. -->
   <PropertyGroup Condition="'$(DA_MonoRepoFile)'!=''">
-    <_DA_MonoRepoFolder>$([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoFile)))))$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoFolder>
+    <_DA_MonoRepoFolder>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName($(DA_MonoRepoFile)))))))</_DA_MonoRepoFolder>
     <_DA_MonoRepoProjectFolder>$(MSBuildProjectDirectory)$([System.IO.Path]::DirectorySeparatorChar)</_DA_MonoRepoProjectFolder>
     <_DA_MonoRepoNearest Condition="!$(_DA_MonoRepoProjectFolder.StartsWith($(_DA_MonoRepoFolder), StringComparison.OrdinalIgnoreCase))">$(DA_MonoRepoFile)</_DA_MonoRepoNearest>
   </PropertyGroup>

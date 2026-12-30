@@ -12,7 +12,9 @@ internal static class Paths
 
     public static bool Contains(string directory, string path)
     {
-        var parent = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)) + Path.DirectorySeparatorChar;
+        var parent = Path.GetFullPath(directory);
+        // The root of a drive keeps its separator.
+        if (!Path.EndsInDirectorySeparator(parent)) parent += Path.DirectorySeparatorChar;
         return Same(directory, path) || Path.GetFullPath(path).StartsWith(parent, Comparison);
     }
 

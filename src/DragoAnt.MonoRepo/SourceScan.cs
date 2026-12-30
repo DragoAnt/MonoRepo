@@ -95,13 +95,13 @@ internal static class SourceScan
         : Is(d[5], false) && !analyzer && d[7] == "0" ? "it has no assembly of its own"
         : null;
 
-    internal static string Escape(string path) => path.Replace("%", "%25").Replace(";", "%3B");
+    internal static string Escape(string path) => path.Replace("%", "%25").Replace(";", "%3B").Replace(",", "%2C");
 
     static string FirstError(string output, string file) =>
         output.Split('\n').FirstOrDefault(l => l.Contains("error", StringComparison.Ordinal) && l.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase)) is { } line
             ? $" ({line.Trim()})" : "";
 
-    static IEnumerable<string> Find(string directory)
+    internal static IEnumerable<string> Find(string directory)
     {
         foreach (var file in Directory.EnumerateFiles(directory).Where(f => Extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
             yield return Path.GetFullPath(file);

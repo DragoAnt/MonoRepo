@@ -32,8 +32,8 @@ public sealed class SourceNameTests(Feed feed)
         Assert.Contains("Packages of other/common", status);
         w.Tool(".", "skip", "acme/common", "--at", ".");
         w.Tool(".", "skip", "acme/common", "--at", ".");
-        Assert.DoesNotContain("acme/common", w.Tool(".", "status"));
+        Assert.DoesNotContain("Acme.Core", w.Taken("."));
         w.Tool(".", "unskip", "common", "--at", ".");
-        Assert.Contains("Acme.Core", w.Tool(".", "status"));
+        Assert.Contains("Acme.Core", w.Taken("."));
     }
 }

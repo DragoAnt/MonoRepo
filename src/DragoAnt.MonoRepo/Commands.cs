@@ -6,19 +6,42 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     string FilePath => global ? LevelFile.GlobalPath
         : LevelFile.Of(at != null ? Path.GetFullPath(at, current) : Git.Root(current) ?? current);
 
+    /// <summary>The one that a command takes something out of or reads again: without an option also the nearest one above.</summary>
     LevelFile Existing() => File.Exists(FilePath) ? LevelFile.Open(FilePath)
+        : at == null && !global && LevelFile.Nearest(current) is { } above ? LevelFile.Open(above)
         : throw new ToolException($"{FilePath} does not exist. da-monorepo add <checkout> writes it; --at <dir> and --global name another one");
 
     public static int Dotnet(string[] arguments, string current, TextWriter error)
     {
+        Refresh(current, error);
         if (LevelFile.Nearest(current) == null && !File.Exists(LevelFile.GlobalPath))
             error.WriteLine($"da-monorepo: no {LevelFile.LocalFolder}/{LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
         return MsBuild.Pass(current, arguments, MsBuild.Environment(current));
     }
 
-    public int Add(IReadOnlyList<string> checkouts)
+    /// <summary>Reads the checkouts again whose solution or projects changed, in every list that counts for a folder.</summary>
+    public static void Refresh(string directory, TextWriter output)
+    {
+        var files = Status.Files(directory);
+        // The nearest choice decides what is built from source; the others can wait.
+        var chosen = files.LastOrDefault(f => f.Chosen != null)?.Chosen;
+        foreach (var file in files)
+        {
+            var changed = file.Changed(chosen);
+            if (changed.Count == 0) continue;
+            var before = file.Packages.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            new Commands(directory, TextWriter.Null, Paths.Same(file.Path, LevelFile.GlobalPath), file.Level).Read(file, again: changed);
+            var after = file.Packages.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            output.WriteLine($"da-monorepo: read again, because a solution or project changed: {string.Join(", ", changed.Select(Path.GetFileName))}{Said("new", after.Except(before))}{Said("gone", before.Except(after))}");
+        }
+
+        static string Said(string what, IEnumerable<string> ids) => ids.Order(StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } some ? $"; {what}: {string.Join(", ", some)}" : "";
+    }
+
+    public int Add(IReadOnlyList<string> checkouts, bool clear)
     {
         var file = LevelFile.Open(FilePath);
+        if (clear) file.Clear = true;
         foreach (var checkout in checkouts)
         {
             var path = checkout.Trim().Length > 0 ? Path.GetFullPath(checkout, current) : throw new ToolException("a checkout has an empty name");
@@ -26,6 +49,20 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             file.AddSource(path);
         }
         Read(file, checkouts.Select(c => Path.GetFullPath(c, current)).ToList());
+        return 0;
+    }
+
+    /// <summary>Every git checkout directly in a folder, by default the one of the list, that makes a package.</summary>
+    public int AddAll(string? folder, bool clear)
+    {
+        var file = LevelFile.Open(FilePath);
+        if (clear) file.Clear = true;
+        folder = folder == null ? file.Level : Path.GetFullPath(folder, current);
+        if (!Directory.Exists(folder)) throw new ToolException($"{folder} does not exist");
+        var checkouts = Directory.GetDirectories(folder).Where(d => Path.Exists(Path.Combine(d, ".git"))).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (checkouts.Count == 0) throw new ToolException($"{folder} has no git checkout directly in it");
+        foreach (var checkout in checkouts) file.AddSource(checkout);
+        Read(file, dropEmpty: checkouts);
         return 0;
     }
 
@@ -44,27 +81,42 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         return 0;
     }
 
-    void Read(LevelFile file, IReadOnlyList<string>? added = null)
+    void Read(LevelFile file, IReadOnlyList<string>? added = null, IReadOnlyList<string>? dropEmpty = null, IReadOnlyList<string>? again = null)
     {
         // MSBuild reads these in a path, and would find no list or another one.
         if (new[] { ";", "@(" }.FirstOrDefault(file.Level.Contains) is { } sign)
             throw new ToolException($"MSBuild cannot use a list below a folder with '{sign}' in its name: {file.Level}");
         var projects = new List<SourceProject>();
         var notes = new List<string>();
-        foreach (var source in file.Sources)
+        var keep = again == null ? null : file.Sources.Where(s => !again.Contains(s)).ToList();
+        var sources = again ?? file.Sources;
+        var scans = new (IReadOnlyList<SourceProject> Projects, IReadOnlyList<string> Notes, ToolException? Problem)[sources.Count];
+        // MSBuild uses the processors by itself; a few at a time only fill its pauses.
+        Parallel.For(0, sources.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
+            if (!Path.Exists(sources[i])) return;
+            try { scans[i] = (SourceScan.Run(sources[i]) is var (projects, notes) ? projects : [], notes, null); }
+            catch (ToolException e) { scans[i] = ([], [], e); }
+        });
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
             if (!Path.Exists(source))
             {
                 notes.Add($"{source} does not exist any more; its packages are dropped. da-monorepo remove takes it out");
                 continue;
             }
-            IReadOnlyList<SourceProject> found;
-            IReadOnlyList<string> said;
-            try { (found, said) = SourceScan.Run(source); }
-            // One that was listed before must not stand in the way of the others.
-            catch (ToolException e) when (added?.Any(a => Paths.Same(a, source)) != true)
+            var (found, said, problem) = scans[i];
+            if (found.Count == 0 && dropEmpty?.Any(d => Paths.Same(d, source)) == true)
             {
-                notes.Add($"{e.Message}; its packages are dropped. da-monorepo sync reads it again");
+                file.RemoveSource(source);
+                continue;
+            }
+            if (problem != null)
+            {
+                if (added?.Any(a => Paths.Same(a, source)) == true) throw problem;
+                // One that was listed before must not stand in the way of the others.
+                notes.Add($"{problem.Message}; its packages are dropped. da-monorepo sync reads it again");
                 continue;
             }
             notes.AddRange(said);
@@ -74,7 +126,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
                     notes.Add($"{project.Path} is left out: {first.Path} makes {project.PackageId} too");
                 else projects.Add(project);
         }
-        file.SetPackages(projects);
+        file.SetPackages(projects, keep);
         file.Save();
         output.WriteLine(file.Path);
         var width = projects.Select(p => p.Source.Length).DefaultIfEmpty().Max();
@@ -93,21 +145,37 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Skip(IReadOnlyList<string> names)
     {
         var file = LevelFile.Open(FilePath);
-        var pool = MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages;
+        var pool = Listed(file);
         foreach (var name in names)
         {
             if (file.Skips(name)) continue;
-            // A source is owner/name; its last part is enough.
-            var source = pool.Select(p => p.Source).FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase) || s.EndsWith('/' + name, StringComparison.OrdinalIgnoreCase));
-            var isSource = !pool.Any(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (isSource && source == null)
-                throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
-            file.Skip(isSource ? source! : name, isSource);
+            var (found, isSource) = Find(pool, name);
+            file.Skip(found, isSource);
             output.WriteLine($"{name} stays a package under {file.Level}");
         }
         file.Save();
         return 0;
     }
+
+    public int Only(IReadOnlyList<string> names)
+    {
+        var file = names.Count > 0 ? LevelFile.Open(FilePath) : Existing();
+        var pool = Listed(file);
+        var chosen = names.Select(n => Find(pool, n)).Distinct().ToList();
+        file.Only(chosen);
+        file.Save();
+        output.WriteLine(chosen.Count > 0 ? $"From source under {file.Level}: only {string.Join(", ", chosen.Select(c => c.Name))}" : $"From source under {file.Level}: everything that is listed");
+        return 0;
+    }
+
+    /// <summary>Everything listed for a folder, also what is switched off there.</summary>
+    IReadOnlyList<PoolPackage> Listed(LevelFile file) => MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current, true).Packages;
+
+    /// <summary>A package by its id, or a source by its name, owner/name, or the last part of it.</summary>
+    static (string Name, bool IsSource) Find(IReadOnlyList<PoolPackage> pool, string name) =>
+        pool.FirstOrDefault(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } package ? (package.Id, false)
+        : pool.Select(p => p.Source).FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase) || s.EndsWith('/' + name, StringComparison.OrdinalIgnoreCase)) is { Length: > 0 } source ? (source, true)
+        : throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
 
     public int Unskip(IReadOnlyList<string> names)
     {
@@ -164,14 +232,36 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         return 0;
     }
 
-    public async Task<int> Solution(string solution)
+    public async Task<int> Solution(IReadOnlyList<string> names, bool all)
     {
-        solution = Path.GetFullPath(solution, current);
-        if (!File.Exists(solution)) throw new ToolException($"{solution} does not exist");
-        var (path, added) = await IdeSolution.Write(solution, MsBuild.PoolAt(Path.GetDirectoryName(solution)!).Packages);
-        output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added");
-        output.WriteLine("Open it to work with the source; the original solution uses the packages");
+        var paths = names.Select(n => Path.GetFullPath(n, current)).ToList();
+        if (paths.FirstOrDefault(p => !Path.Exists(p)) is { } missing) throw new ToolException($"{missing} does not exist");
+        string path;
+        if (!all && paths is [var solution] && File.Exists(solution))
+        {
+            Refresh(Path.GetDirectoryName(solution)!, output);
+            (path, var added) = await IdeSolution.Write(solution, MsBuild.PoolAt(Path.GetDirectoryName(solution)!).Packages);
+            output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added");
+        }
+        else
+        {
+            var level = Path.GetFullPath(at ?? ".", current);
+            var checkouts = all ? Here(level) : paths.Select(p => File.Exists(p) ? Path.GetDirectoryName(p)! : p).ToList();
+            if (checkouts.Count == 0) throw new ToolException($"{level} has no git checkout directly in it{(all ? " that is chosen" : "")}");
+            (path, var notes) = await IdeSolution.Merge(level, checkouts);
+            output.WriteLine($"{path}: {string.Join(", ", checkouts.Select(Path.GetFileName))}, each with its solution folders and tests");
+            foreach (var note in notes) output.WriteLine($"Note: {note}");
+        }
+        output.WriteLine("Open it to work with the source; the original solutions use the packages");
         if (Hook.State != "installed") output.WriteLine("Note: an IDE and a plain dotnet build switch it after da-monorepo install");
         return 0;
+
+        // The checkouts of the folder; after an only, those it names.
+        static List<string> Here(string level)
+        {
+            var checkouts = Directory.GetDirectories(level).Where(d => Path.Exists(Path.Combine(d, ".git"))).Order(StringComparer.OrdinalIgnoreCase).ToList();
+            var chosen = Status.Files(level).Any(f => f.Chosen != null) ? MsBuild.PoolAt(level).Packages : null;
+            return chosen == null ? checkouts : checkouts.Where(c => chosen.Any(p => Paths.Contains(c, p.Project))).ToList();
+        }
     }
 }

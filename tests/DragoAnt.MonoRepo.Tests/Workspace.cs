@@ -145,6 +145,13 @@ public sealed class Workspace : IDisposable
     }
 
     public string Tool(string folder, params string[] arguments) => Expect(0, folder, ["exec", typeof(LevelFile).Assembly.Location, .. arguments]);
+    /// <summary>The packages that status says come from source in a folder, without the ones that are listed and switched off.</summary>
+    public string Taken(string folder)
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(Tool(folder, "status", "--json"));
+        return string.Join(' ', json.RootElement.GetProperty("packages").EnumerateArray().Select(p => p.GetProperty("id").GetString()));
+    }
+
     public string ToolFails(int exit, string folder, params string[] arguments) => Expect(exit, folder, ["exec", typeof(LevelFile).Assembly.Location, .. arguments]);
     public string Dotnet(string folder, params string[] arguments) => Expect(0, folder, arguments);
     public string DotnetFails(string folder, params string[] arguments) => Expect(1, folder, arguments);

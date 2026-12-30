@@ -38,6 +38,7 @@ markdown_extensions:
 nav:
   - Home: README.md
   - Quickstart: quickstart.md
+  - Cases: cases.md
   - How-tos:
       - how-tos/choose-your-setup.md
       - how-tos/work-in-your-checkouts.md

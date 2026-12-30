@@ -65,7 +65,7 @@
        Written while the restore collects references, so the build that follows sees them. -->
   <Target Name="DA_MonoRepoBuildImports" BeforeTargets="CollectPackageReferences">
     <PropertyGroup>
-      <_DA_MonoRepoImports>$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).monorepo</_DA_MonoRepoImports>
+      <_DA_MonoRepoImports>$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).da-monorepo</_DA_MonoRepoImports>
       <_DA_MonoRepoImports Condition="'$(TargetFrameworks)'!=''">$(_DA_MonoRepoImports).$(TargetFramework)</_DA_MonoRepoImports>
     </PropertyGroup>
     <ItemGroup>
@@ -158,7 +158,7 @@
       <_DA_MonoRepoUsedSource Condition="'@(DA_MonoRepoSwapped)'!='' OR '@(_DA_MonoRepoIsSource)'!='' OR '@(_DA_MonoRepoFromSource)'!=''">true</_DA_MonoRepoUsedSource>
     </PropertyGroup>
     <MakeDir Directories="$(_DA_MonoRepoMarks)" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Guard.targets" DestinationFiles="$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).monorepo.guard.targets" SkipUnchangedFiles="true" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)DragoAnt.MonoRepo.Guard.targets" DestinationFiles="$(MSBuildProjectExtensionsPath)$(MSBuildProjectFile).da-monorepo.guard.targets" SkipUnchangedFiles="true" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
     <Touch Files="$(_DA_MonoRepoMarks)$(Configuration)-$(TargetFramework)" AlwaysCreate="true" Condition="'$(_DA_MonoRepoUsedSource)'=='true'" />
     <Delete Files="$(_DA_MonoRepoMarks)$(Configuration)-$(TargetFramework)" Condition="'$(_DA_MonoRepoUsedSource)'!='true'" />
   </Target>

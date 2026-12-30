@@ -7,10 +7,13 @@
 | Command | What it does |
 | --- | --- |
 | `add <checkout>...` | lists the packages of a checkout, or of one project file |
+| `add --all [<folder>]` | lists every git checkout that is directly in a folder, by default the one of the list, and makes a package |
+| `add … --clear` | the same, and nothing listed above counts, the global list neither |
 | `remove <checkout>...` | takes a checkout out again |
-| `sync` | reads the listed checkouts again |
-| `skip <package or source>...` | keeps a package, or every package of a source, as a package here |
-| `unskip <package or source>...` | undoes `skip` |
+| `sync` | reads the listed checkouts again; `da-monorepo dotnet` does it by itself for one whose solution or projects changed |
+| `skip <package or repository>...` | keeps a package, or every package of a repository, as a package here |
+| `unskip <package or repository>...` | undoes `skip` |
+| `only <package or repository>...` | of everything listed, takes only these from source; the next `only` replaces the choice, `only --undo` takes all again |
 | `use <package>...` | takes a package from source although it brings more than its assembly |
 | `unuse <package>...` | undoes `use` |
 | `attach <package> --to <project>` | gives a project the source of a package that only another package brings |
@@ -32,7 +35,7 @@
 | Command | What it does |
 | --- | --- |
 | `pack [<consumer>...]` | packs the listed packages that a solution or project uses, lowest first, then builds and tests it with exactly these files, and prints the order to push them in ([how](../how-tos/publish-what-you-tested.md)) |
-| `-o <folder>`, `--output` | a new or empty folder for the packages; default: `.monorepo/packages` beside the list |
+| `-o <folder>`, `--output` | a new or empty folder for the packages; default: `.da-monorepo/packages` beside the list |
 | `--version <checkout or package>=<version>` | what it will be released as, where a tag decides that; can be repeated |
 
 ## See
@@ -40,16 +43,19 @@
 | Command | What it does |
 | --- | --- |
 | `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program |
-| `slnx <solution>` | writes `.monorepo/<name>.monorepo.slnx`, the solution with the source projects; with `install`, opening or building it switches to the source |
+| `slnx <solution>` | writes `.da-monorepo/<name>.da-monorepo.slnx`, the solution with the source projects; with `install`, opening or building it switches to the source |
+| `slnx <checkout>...`, `slnx --all` | one solution for several checkouts, each with its folders and tests, in `.da-monorepo` of the folder after `--at` |
 | `skill` | prints the agent skill |
 
-## Which file a command changes
+## Which list a command changes
 
 | Option | File |
 | --- | --- |
 | none | the one in the root of the current git checkout |
 | `--at <folder>` | the one in that folder |
-| `--global` | the global one |
+| `--global` | the global one; not for `clear`, `slnx` and `add --all` without a folder |
+
+Without an option, `sync`, `remove`, `unskip` and the others that take something back use the nearest list above when the checkout has none.
 
 ## Exit codes
 

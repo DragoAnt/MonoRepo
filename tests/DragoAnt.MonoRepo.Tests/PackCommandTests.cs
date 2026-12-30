@@ -15,8 +15,8 @@ public sealed class PackCommandTests(Feed feed)
         Assert.Matches(@"Push in this order[^\n]*\n\s+Acme\.Core\.3\.0\.0\.nupkg\s+Acme\.Lib\.3\.0\.1\.nupkg", said);
         Assert.DoesNotContain("Acme.Mix", said);
         Assert.Contains("App.csproj has no test project", said);
-        Assert.True(File.Exists(w.At("app/.monorepo/packages/Acme.Core.3.0.0.nupkg")));
-        Assert.DoesNotContain(".monorepo/", w.Git("app", "status", "--porcelain"));
+        Assert.True(File.Exists(w.At("app/.da-monorepo/packages/Acme.Core.3.0.0.nupkg")));
+        Assert.DoesNotContain(".da-monorepo/", w.Git("app", "status", "--porcelain"));
         Assert.Contains("Version=\"2.0.0\"", w.Read("app/App/App.csproj"));
         // The user's own package cache never sees them.
         Assert.False(Directory.Exists(Path.Combine(feed.Root, "packages", "acme.core", "3.0.0")));
@@ -43,7 +43,7 @@ public sealed class PackCommandTests(Feed feed)
 
         Assert.Contains("Acme.Core 2.0.0 is published already", said);
         Assert.Equal("lib-source+core-package", w.RunApp());
-        Assert.False(File.Exists(w.At("app/.monorepo/packages/Acme.Core.2.0.0.nupkg")));
+        Assert.False(File.Exists(w.At("app/.da-monorepo/packages/Acme.Core.2.0.0.nupkg")));
     }
 
     [Fact]
@@ -61,5 +61,17 @@ public sealed class PackCommandTests(Feed feed)
         // It does compare: a member that is gone is found.
         w.Write("core/Acme.Core/Core.cs", """namespace Acme; public static class Core { public static string Other => "core"; }""");
         Assert.Contains("CP0002", w.ToolFails(1, "app", "pack", "App"));
+    }
+
+    [Fact]
+    public void A_comma_in_the_path_is_part_of_it()
+    {
+        using var w = PackChain.Create(feed);
+        w.WriteApp(folder: "Smith, John's/app");
+        w.Tool("Smith, John's/app", "add", "../../core", "../../lib", "--at", ".");
+
+        w.Tool("Smith, John's/app", "pack", "App");
+
+        Assert.Equal("lib-source+core-source", w.RunApp("Smith, John's/app"));
     }
 }
