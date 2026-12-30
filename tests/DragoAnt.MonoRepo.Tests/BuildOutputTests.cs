@@ -21,7 +21,7 @@ public sealed class BuildOutputTests(Feed feed)
         w.WriteApp();
         w.Tool("app", "add", "../lib", "../tools", "--at=.");
         var log = w.Tool("app", "dotnet", "build", "App", "-v:detailed");
-        Assert.Contains($"Nearest file: {w.At("app/.monorepo/Directory.MonoRepo.props")}", log);
+        Assert.Contains($"Nearest file: {w.At("app/.da-monorepo/Directory.MonoRepo.props")}", log);
         Assert.Contains("listed, but App does not reference it: Acme.Build, Acme.Generator", log);
     }
 
@@ -29,6 +29,6 @@ public sealed class BuildOutputTests(Feed feed)
     public void Without_a_file_it_says_so()
     {
         using var w = new Workspace(feed);
-        Assert.Contains("no .monorepo/Directory.MonoRepo.props from", w.Tool("app/..", "dotnet", "--version"));
+        Assert.Contains("no .da-monorepo/Directory.MonoRepo.props from", w.Tool("app/..", "dotnet", "--version"));
     }
 }

@@ -55,22 +55,23 @@ Publish:
            builds and tests the consumer with exactly these files, and prints
            the order to push them in. A consumer is a solution or a project;
            default: the one of this folder. It raises no version and pushes
-           nothing. -o names the folder; default: .monorepo/packages.
+           nothing. -o names the folder; default: .da-monorepo/packages.
            --version says what a checkout will be released as, where a tag
            decides that.
 
 See:
   status   shows what is listed, by which file, and what is wrong. With a
            project: what that project uses.
-  slnx     for an IDE: writes .monorepo/<name>.monorepo.slnx, the solution plus
-           the source projects. With install, that one is built from source, and
-           the original one from packages.
+  slnx     for an IDE: writes .da-monorepo/<name>.da-monorepo.slnx, the solution
+           plus the source projects. With install, that one is built from
+           source, and the original one from packages.
   skill    prints the instructions for an AI agent.
 
-Everything local is in one folder, .monorepo, which hides itself from git. The
-list in it works like nuget.config: every .monorepo from a project's folder up
-counts, the nearest wins, and the global list (~/.dragoant/) comes first. --at
-names the folder it is in; default: the root of the current git checkout.
+Everything local is in one folder, .da-monorepo, which hides itself from git.
+The list in it works like nuget.config: every .da-monorepo from a project's
+folder up counts, and the nearest wins. The global one, in the application data
+of the user, comes first. --at names the folder it is in; default: the root of
+the current git checkout.
 
 Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
 dotnet returns the exit code of dotnet.

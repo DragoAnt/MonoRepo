@@ -21,7 +21,7 @@ cd <the repository that uses the package>
 da-monorepo dotnet build                            # or test, run, any dotnet command
 ```
 
-- One list, in `.monorepo` of that folder, serves every repository below it.
+- One list, in `.da-monorepo` of that folder, serves every repository below it.
 - Use `da-monorepo dotnet …` for every command, in the folder of the list or below. It needs no `install`, and it switches the whole chain.
 - **Prove it.** The output of `da-monorepo dotnet build` has a line `MonoRepo: <project> … is built with source projects` with your package under it. No line: nothing was switched, or the project was up to date. `dotnet run`, `dotnet test` and `-v q` print no such line; there, read `da-monorepo status <csproj>`.
 - After a project was added, renamed or moved in a checkout: `da-monorepo sync`.
@@ -37,7 +37,7 @@ The build takes what is on the disk in the listed folder: the checked-out branch
 | **the user's checkouts**, side by side, on the branches they have open | `cd <folder above them>`, `da-monorepo add <checkout>... --at .`, then `da-monorepo dotnet build` in the consumer |
 | **a task folder with worktrees** | the same in the task folder: `da-monorepo add <worktree>... --at .` |
 | the repositories are in different places | `cd <consumer>`, `da-monorepo add <checkout>...`: a list in this repository only |
-| every repository of the machine | only when the user asks: `da-monorepo add <checkout> --global`. It is stored in `~/.dragoant/Directory.MonoRepo.props` and read first everywhere |
+| every repository of the machine | only when the user asks: `da-monorepo add <checkout> --global`. It is the same folder, `.da-monorepo`, in the local application data of the user (`%LOCALAPPDATA%`, `~/.local/share`), and read first everywhere |
 | one repository needs something else than the list above it | in that repository: `skip`, `add` or `clear`; the nearer list wins |
 | worktrees, and the user has a global list | the same; the worktree replaces the checkout of the same repository, the rest of the list still counts |
 | worktrees that must not see the global list | `da-monorepo clear --at .` in the task folder first |
@@ -50,9 +50,9 @@ Never change the branch of the user's checkout to test something: add a worktree
 | Situation | Do |
 | --- | --- |
 | **build, test, run**, also of a solution | nothing. `da-monorepo dotnet build <name>.slnx` builds source projects that are not in it |
-| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `.monorepo/<name>.monorepo.slnx`. With `install`, that solution is built from source and the original one from packages |
+| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `.da-monorepo/<name>.da-monorepo.slnx`. With `install`, that solution is built from source and the original one from packages |
 
-Do not add source projects to the repository's own solution, and do not build the `.monorepo.slnx` yourself: it can be out of date.
+Do not add source projects to the repository's own solution, and do not build the `.da-monorepo.slnx` yourself: it can be out of date.
 
 ## Pack what was tested
 
@@ -72,7 +72,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 
 ## Leave to the user
 
-`install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, `slnx <name>.slnx`, a restart of the IDE, then the user opens `.monorepo/<name>.monorepo.slnx` for the source and `<name>.slnx` for the packages.
+`install`, `enable`, `disable`, `uninstall`, `slnx` and everything with `--global` change the user's other builds or are for an IDE. Run them only when asked. When asked for an IDE: `install`, `slnx <name>.slnx`, a restart of the IDE, then the user opens `.da-monorepo/<name>.da-monorepo.slnx` for the source and `<name>.slnx` for the packages.
 
 ## A code
 
@@ -91,7 +91,7 @@ It packs the listed packages the consumer uses, builds and tests the consumer wi
 
 ## Leave it as it was
 
-`da-monorepo remove <checkout>` takes a checkout out. The folder `.monorepo` is local: never commit it, and never edit the group `Packages` of its list by hand. For a clean checkout use `git clean -fdx -e .monorepo`.
+`da-monorepo remove <checkout>` takes a checkout out. The folder `.da-monorepo` is local: never commit it, and never edit the group `Packages` of its list by hand. For a clean checkout use `git clean -fdx -e .da-monorepo`.
 
 ## More
 

@@ -23,6 +23,26 @@ public sealed class GlobalFileTests(Feed feed)
     }
 
     [Fact]
+    public void A_folder_below_the_global_list_reads_it_once()
+    {
+        using var w = new Workspace(feed);
+        w.Set("DA_MonoRepoGlobalFile", w.At("data/.da-monorepo/Directory.MonoRepo.props"));
+        Directory.CreateDirectory(w.At("data"));
+        w.WriteApp(folder: "data/temp/app");
+        w.Tool(".", "add", "core", "--global");
+        w.Tool("data/temp/app", "add", "../../../lib", "--at", ".");
+
+        Assert.DoesNotContain("MSB4011", w.Tool("data/temp/app", "dotnet", "build", "App", "-tl:off"));
+        Assert.Equal("lib-source+core-source", w.RunApp("data/temp/app"));
+        using var json = System.Text.Json.JsonDocument.Parse(w.Tool("data/temp/app", "status", "--json"));
+        Assert.Equal(2, json.RootElement.GetProperty("files").GetArrayLength());
+        // Without a list of its own.
+        w.Tool("data/temp/app", "remove", "../../../lib", "--at", ".");
+        Directory.Delete(w.At("data/temp/app/.da-monorepo"), true);
+        Assert.DoesNotContain("MSB4011", w.Tool("data/temp/app", "dotnet", "build", "App", "-tl:off"));
+    }
+
+    [Fact]
     public void The_tool_and_a_build_look_for_it_in_the_same_place_in_the_user_folder()
     {
         using var w = new Workspace(feed);
@@ -32,7 +52,7 @@ public sealed class GlobalFileTests(Feed feed)
         // Nothing is written: this is the folder of whoever runs the tests.
         var build = w.Dotnet(".", "msbuild", "core/Acme.Core", "-getProperty:DA_MonoRepoGlobalFile").Trim();
 
-        var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dragoant", "Directory.MonoRepo.props");
+        var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".da-monorepo", "Directory.MonoRepo.props");
         Assert.Equal(expected, LevelFile.GlobalPath);
         Assert.Equal(expected, Path.GetFullPath(build));
     }

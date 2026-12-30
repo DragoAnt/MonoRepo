@@ -44,7 +44,7 @@ public sealed class CheckoutTests(Feed feed)
         using var w = new Workspace(feed);
         w.WriteApp();
         w.Tool("app", "add", "../lib", "--at", ".");
-        w.Write("app/.monorepo/Directory.MonoRepo.props", w.Read("app/.monorepo/Directory.MonoRepo.props").Replace("Format=\"1\"", "Format=\"2\""));
+        w.Write("app/.da-monorepo/Directory.MonoRepo.props", w.Read("app/.da-monorepo/Directory.MonoRepo.props").Replace("Format=\"1\"", "Format=\"2\""));
         Assert.Contains("DAMR005", w.ToolFails(1, "app", "dotnet", "build", "App"));
     }
 

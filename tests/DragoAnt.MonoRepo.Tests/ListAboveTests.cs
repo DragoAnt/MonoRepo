@@ -19,7 +19,7 @@ public sealed class ListAboveTests(Feed feed)
         w.Tool("billing", "dotnet", "build", "App");
         Assert.Equal("lib-source+core-source", w.RunApp("shop"));
         Assert.Equal("lib-source+core-source", w.RunApp("billing"));
-        Assert.False(Directory.Exists(w.At("shop/.monorepo")));
+        Assert.False(Directory.Exists(w.At("shop/.da-monorepo")));
 
         // No --at: in a git checkout the file of its root.
         w.Tool("shop", "skip", "Acme.Lib");
@@ -31,12 +31,12 @@ public sealed class ListAboveTests(Feed feed)
         // The second solution finds the list above it, and a clean-up of the repository does not reach the list.
         w.Tool("billing", "install");
         w.Tool("billing", "slnx", "App.slnx");
-        w.Dotnet("billing", "build", ".monorepo/App.monorepo.slnx");
+        w.Dotnet("billing", "build", ".da-monorepo/App.da-monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp("billing"));
         w.Dotnet("billing", "build", "App.slnx");
         Assert.Equal("lib-package+core-package", w.RunApp("billing"));
         w.Git("billing", "clean", "-fdxq", "-e", "App", "-e", "App.slnx");
-        Assert.False(Directory.Exists(w.At("billing/.monorepo")));
+        Assert.False(Directory.Exists(w.At("billing/.da-monorepo")));
         Assert.True(File.Exists(w.At(LevelFile.Of("."))));
     }
 
@@ -63,6 +63,6 @@ public sealed class ListAboveTests(Feed feed)
 
         Assert.Equal("lib-source+core-task", w.RunApp("task-15/shop"));
         Assert.Equal("lib-source+core-source", w.RunApp("shop"));
-        Assert.Equal("", w.Git("task-15/shop", "status", "--porcelain", "--", ".monorepo"));
+        Assert.Equal("", w.Git("task-15/shop", "status", "--porcelain", "--", ".da-monorepo"));
     }
 }

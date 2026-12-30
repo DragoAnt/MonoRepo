@@ -12,7 +12,7 @@ internal static class IdeSolution
         var model = await Open(solution);
         var directory = Path.GetDirectoryName(solution)!;
         // Beside the original solution, a plain dotnet build would find two and take none.
-        var target = Path.Combine(directory, LevelFile.LocalFolder, Path.GetFileNameWithoutExtension(solution) + ".monorepo.slnx");
+        var target = Path.Combine(directory, LevelFile.LocalFolder, Path.GetFileNameWithoutExtension(solution) + ".da-monorepo.slnx");
         // Every path in the solution is relative to its folder, which is another one now.
         string Moved(string path) => Paths.Relative(Path.GetDirectoryName(target)!, Path.GetFullPath(path.Replace('\\', '/'), directory));
         foreach (var project in model.SolutionProjects) project.FilePath = Moved(project.FilePath);

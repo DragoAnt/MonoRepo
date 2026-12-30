@@ -4,8 +4,8 @@ A task folder has its own copy of each repository the task changes, and one list
 
 ```mermaid
 flowchart TB
-    G["~/.dragoant/Directory.MonoRepo.props<br/>lists /src/Core and /src/Lib"]
-    T["/work/task-15/.monorepo/Directory.MonoRepo.props<br/>lists Core"]
+    G["the global list<br/>lists /src/Core and /src/Lib"]
+    T["/work/task-15/.da-monorepo/Directory.MonoRepo.props<br/>lists Core"]
     G -->|read first| T
     T --> S["/work/task-15/Shop"]
     S -->|project| C["/work/task-15/Core<br/>the worktree wins"]

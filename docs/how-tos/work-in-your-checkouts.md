@@ -4,7 +4,7 @@ You have the repositories side by side, each on the branch you work on. The buil
 
 ```mermaid
 flowchart LR
-    F["/src/.monorepo/Directory.MonoRepo.props<br/>lists Core and Lib"] -.-> S
+    F["/src/.da-monorepo/Directory.MonoRepo.props<br/>lists Core and Lib"] -.-> S
     F -.-> L
     S["Shop<br/>your branch"] -->|project| L["Lib<br/>your branch"] -->|project| C["Core<br/>your branch"]
 ```
@@ -23,7 +23,7 @@ da-monorepo dotnet build
 
 ```text
 /src/
-  .monorepo/Directory.MonoRepo.props    the list
+  .da-monorepo/Directory.MonoRepo.props    the list
   Core/   Lib/   Shop/   Billing/       nothing new in them
 ```
 

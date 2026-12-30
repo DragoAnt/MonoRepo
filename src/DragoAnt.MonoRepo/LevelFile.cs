@@ -2,12 +2,12 @@ using System.Xml.Linq;
 
 namespace DragoAnt.MonoRepo;
 
-/// <summary>One .monorepo/Directory.MonoRepo.props, or the global one. The tool owns the labelled groups; everything else in the file is the reader's.</summary>
+/// <summary>One .da-monorepo/Directory.MonoRepo.props, or the global one. The tool owns the labelled groups; everything else in the file is the reader's.</summary>
 internal sealed class LevelFile
 {
     public const string FileName = "Directory.MonoRepo.props";
     /// <summary>For everything local of a folder: the list, the second solution, packages. It hides itself from git.</summary>
-    public const string LocalFolder = ".monorepo";
+    public const string LocalFolder = ".da-monorepo";
     const string Package = "DA_MonoRepoPackage";
     const string Switch = "DA_MonoRepoEnabled";
     static readonly string[] GroupOrder = ["Clear", "Sources", "Packages", "Use", "Skip", "Attach"];
@@ -25,13 +25,14 @@ internal sealed class LevelFile
     public static string GlobalPath =>
         Environment.GetEnvironmentVariable("DA_MonoRepoGlobalFile") is { Length: > 0 } path
             ? System.IO.Path.GetFullPath(path)
-            : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dragoant", FileName);
+            : Of(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify));
 
     /// <summary>The file nearest to a folder, looking up as nuget.config does.</summary>
     public static string? Nearest(string directory)
     {
         for (var at = new DirectoryInfo(directory); at != null; at = at.Parent)
-            if (File.Exists(Of(at.FullName))) return Of(at.FullName);
+            // A folder below the global list, as the one for temporary files: that list is read anyway.
+            if (File.Exists(Of(at.FullName)) && !Paths.Same(Of(at.FullName), GlobalPath)) return Of(at.FullName);
         return null;
     }
 
@@ -52,9 +53,12 @@ internal sealed class LevelFile
         root.Add(new XElement("ItemGroup", new XAttribute("Label", "File"), new XElement("DA_MonoRepoRead", new XAttribute("Include", "$(MSBuildThisFileFullPath)"), new XAttribute("Format", "1"))));
         if (!Paths.Same(path, GlobalPath))
         {
+            const string above = "_DA_MonoRepoAbove";
             root.Add(new XElement("PropertyGroup", new XAttribute("Label", "Above"),
-                new XElement("_DA_MonoRepoAbove", $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))")));
-            root.Add(new XElement("Import", new XAttribute("Project", $"$(_DA_MonoRepoAbove)/{LocalFolder}/{FileName}"), new XAttribute("Condition", "'$(_DA_MonoRepoAbove)'!=''")));
+                new XElement(above, $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))"),
+                new XElement(above, new XAttribute("Condition", $"'$({above})'!=''"), $"$([MSBuild]::NormalizePath('$({above})', '{LocalFolder}/{FileName}'))"),
+                new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(DA_MonoRepoGlobalFile)'"), "")));
+            root.Add(new XElement("Import", new XAttribute("Project", $"$({above})"), new XAttribute("Condition", $"'$({above})'!=''")));
         }
         return new LevelFile(path, new XDocument(root));
     }
