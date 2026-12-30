@@ -169,6 +169,8 @@ You add the project `Acme.Common.Json` to `Common`, or you switch `Common` to an
 da-monorepo: read again, because a solution or project changed: Common; new: Acme.Common.Json
 ```
 
+A project that is in no solution of the repository is noticed only when it makes a listed package, or when the repository has no solution at its root; for others run `da-monorepo sync`.
+
 Only the repositories that you chose are looked at, so a change elsewhere costs nothing. For a plain `dotnet build` or an IDE, run `da-monorepo sync --at <folder of the list>`.
 
 ## 8. Publish the chain

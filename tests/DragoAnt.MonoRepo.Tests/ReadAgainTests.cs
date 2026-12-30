@@ -52,6 +52,73 @@ public sealed class ReadAgainTests(Feed feed)
     }
 
     [Fact]
+    public void A_checkout_that_was_away_is_read_again_when_it_is_back()
+    {
+        using var w = new Workspace(feed);
+        w.Write("core/Core.slnx", "<Solution><Project Path=\"Acme.Core/Acme.Core.csproj\" /></Solution>");
+        w.Tool(".", "add", "core", "lib", "--at", ".");
+        Directory.Move(w.At("core"), w.At("away"));
+        w.Tool(".", "sync", "--at", ".");
+        Assert.Equal("Acme.Lib", JustIds());
+        Directory.Move(w.At("away"), w.At("core"));
+        Assert.Contains("new: Acme.Core", w.Tool(".", "dotnet", "--version"));
+
+        // A time in the future is no change.
+        File.SetLastWriteTimeUtc(w.At("core/Core.slnx"), DateTime.UtcNow.AddDays(2));
+        Assert.Contains("read again", w.Tool(".", "dotnet", "--version"));
+        Assert.DoesNotContain("read again", w.Tool(".", "dotnet", "--version"));
+
+        string JustIds() => string.Join(' ', LevelFile.Open(w.At(LevelFile.Of("."))).Packages.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void Properties_over_several_lines_and_a_checkout_that_cannot_be_read_do_not_stop_the_others()
+    {
+        using var w = new Workspace(feed);
+        w.Write("core/Acme.Core/Acme.Core.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>
+              net$(NETCoreAppMaximumVersion);
+              netstandard2.0
+            </TargetFrameworks><TargetsForTfmSpecificContentInPackage>
+              $(TargetsForTfmSpecificContentInPackage);
+              Mine
+            </TargetsForTfmSpecificContentInPackage></PropertyGroup><Target Name="Mine" /></Project>
+            """);
+        w.Write("lib/Acme.Lib/Acme.Lib.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><Import Project=\"generated.props\" /></Project>");
+        w.Write("lib/T/T.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup></Project>");
+        foreach (var repository in new[] { "core", "lib" }) w.Git(repository, "init", "-q");
+
+        Assert.Contains("lib cannot be read now, so it gives no package", w.Tool(".", "add", "--all", "--at", "."));
+
+        var list = w.Read(LevelFile.Of("."));
+        Assert.Contains("Include=\"Acme.Core\"", list);
+        Assert.Contains("Standard=\"netstandard2.0\"", list);
+        Assert.Contains("Include=\"../lib\"", list);
+        Assert.DoesNotContain("cannot be read", w.Tool(".", "dotnet", "--version"));
+        w.Write("lib/Acme.Lib/generated.props", "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        Assert.Contains("Acme.Lib", w.Tool(".", "sync", "--at", "."));
+    }
+
+    [Fact]
+    public async Task A_command_that_fails_leaves_no_folder_behind_and_a_lock_elsewhere_is_waited_for()
+    {
+        using var w = new Workspace(feed);
+        w.ToolFails(1, ".", "add", "nothing", "--at", ".");
+        w.ToolFails(1, ".", "skip", "nothing", "--at", ".");
+        Assert.False(Directory.Exists(w.At(".da-monorepo")));
+
+        w.Tool(".", "add", "core", "--at", ".");
+        using var held = LevelFile.OpenToChange(w.At(LevelFile.Of(".")));
+        // Another folder for temporary files, as in a sandbox.
+        Directory.CreateDirectory(w.At("temp"));
+        foreach (var name in new[] { "TMP", "TEMP", "TMPDIR" }) w.Set(name, w.At("temp"));
+        var waiting = Task.Run(() => w.Tool(".", "skip", "Acme.Core", "--at", "."), TestContext.Current.CancellationToken);
+        Assert.NotSame(waiting, await Task.WhenAny(waiting, Task.Delay(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken)));
+        held.Dispose();
+        Assert.Contains("another one changes", await waiting);
+    }
+
+    [Fact]
     public void A_new_project_counts_in_a_checkout_without_a_solution_too()
     {
         using var w = new Workspace(feed);

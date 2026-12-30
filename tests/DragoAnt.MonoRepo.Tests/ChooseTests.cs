@@ -62,7 +62,7 @@ public sealed class ChooseTests(Feed feed)
         Assert.Contains("changed: mix", w.Tool("app", "dotnet", "--version"));
 
         w.Tool(".", "skip", "Acme.Lib", "--at", ".");
-        Assert.Contains("Acme.Lib stays a package: a skip leaves it out", w.Tool(".", "only", "Acme.Lib", "--at", "."));
+        Assert.Contains("Acme.Lib stays a package: a skip in", w.Tool(".", "only", "Acme.Lib", "--at", "."));
     }
 
     [Fact]

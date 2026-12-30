@@ -44,11 +44,15 @@ internal sealed class LevelFile : IDisposable
     /// <summary>Opens a file to write it again. Until it is disposed, another da-monorepo that wants to change it waits.</summary>
     public static LevelFile OpenToChange(string path)
     {
-        // Not beside the list: a command that fails must not leave a folder behind.
-        var key = System.IO.Path.GetFullPath(path);
-        if (!OperatingSystem.IsLinux()) key = key.ToUpperInvariant();
-        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{Environment.UserName} {key}")))[..16];
-        var held = Files.Retry(() => new FileStream(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"da-monorepo-{hash}.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
+        path = System.IO.Path.GetFullPath(path);
+        // Beside the list: whoever can change that one can lock it, whatever its folder for temporary files is.
+        var directory = System.IO.Path.GetDirectoryName(path)!;
+        var held = Files.Retry(() =>
+            {
+                if (!Paths.Same(path, GlobalPath)) Git.HiddenFolder(directory);
+                else System.IO.Directory.CreateDirectory(directory);
+                return new FileStream(System.IO.Path.Combine(directory, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            },
             TimeSpan.FromMinutes(10), () => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it"));
         try
         {
@@ -58,12 +62,30 @@ internal sealed class LevelFile : IDisposable
         }
         catch
         {
-            held.Dispose();
+            Release(held);
             throw;
         }
     }
 
-    public void Dispose() => _lock?.Dispose();
+    public void Dispose()
+    {
+        if (_lock != null) Release(_lock);
+    }
+
+    /// <summary>A command that failed before it wrote a list leaves no folder behind.</summary>
+    static void Release(FileStream held)
+    {
+        var directory = System.IO.Path.GetDirectoryName(held.Name)!;
+        held.Dispose();
+        if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) is not ("lock" or ".gitignore"))) return;
+        try
+        {
+            File.Delete(held.Name);
+            File.Delete(System.IO.Path.Combine(directory, ".gitignore"));
+            System.IO.Directory.Delete(directory);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* another command has it by now */ }
+    }
 
     public static LevelFile Open(string path)
     {
@@ -174,10 +196,10 @@ internal sealed class LevelFile : IDisposable
     {
         var root = File.Exists(source) ? System.IO.Path.GetDirectoryName(source)! : source;
         var solutions = File.Exists(source) ? [] : IdeSolution.Solutions(root);
-        var files = solutions.Concat(projects).Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => System.IO.Path.Combine(root, f)));
+        var files = solutions.Append(source).Where(File.Exists).Concat(projects).Concat(new[] { "Directory.Build.props", "Directory.Build.targets" }.Select(f => System.IO.Path.Combine(root, f)));
         // Without a solution only the folders tell about a new project; to walk through all of them takes seconds in a large checkout.
         if (!File.Exists(source)) files = files.Concat(solutions.Count == 0 ? SourceScan.Find(root, true) : solutions.SelectMany(InSolution));
-        var text = string.Join('\n', files.Distinct().Order(StringComparer.Ordinal).Select(f => $"{Paths.Relative(root, f)} {(File.Exists(f) ? File.GetLastWriteTimeUtc(f) is var at && at >= read ? -1 : at.Ticks : 0)}"));
+        var text = string.Join('\n', files.Distinct().Order(StringComparer.Ordinal).Select(f => $"{Paths.Relative(root, f)} {(File.Exists(f) ? File.GetLastWriteTimeUtc(f) is var at && at >= read && at <= DateTime.UtcNow ? -1 : at.Ticks : 0)}"));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..16];
 
         static IReadOnlyList<string> InSolution(string solution)
@@ -236,7 +258,9 @@ internal sealed class LevelFile : IDisposable
         foreach (var source in Existing("Sources")?.Elements().Where(e => e.Attribute("Include") != null) ?? [])
         {
             var path = System.IO.Path.GetFullPath((string)source.Attribute("Include")!, Directory);
-            if (!Stays(path) && System.IO.Path.Exists(path)) source.SetAttributeValue("Stamp", Stamp(path, PackagesOf(path).Select(p => p.Project), read));
+            // One that comes back is read again.
+            if (!System.IO.Path.Exists(path)) source.SetAttributeValue("Stamp", null);
+            else if (!Stays(path)) source.SetAttributeValue("Stamp", Stamp(path, PackagesOf(path).Select(p => p.Project), read));
         }
     }
 

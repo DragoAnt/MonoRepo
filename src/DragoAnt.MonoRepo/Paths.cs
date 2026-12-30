@@ -8,19 +8,22 @@ internal sealed class NoProjectException(string message) : ToolException(message
 
 internal static class Files
 {
-    /// <summary>Tries again while another process has the file.</summary>
+    /// <summary>Tries again while another process has the file. Anything else that is in the way gets two seconds.</summary>
     public static T Retry<T>(Func<T> action, TimeSpan limit, Action? waiting = null)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         while (true)
         {
             try { return action(); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && watch.Elapsed < limit)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && watch.Elapsed < (InUse(e) ? limit : TimeSpan.FromSeconds(2)))
             {
-                if (watch.Elapsed > TimeSpan.FromSeconds(1)) { waiting?.Invoke(); waiting = null; }
+                if (InUse(e) && watch.Elapsed > TimeSpan.FromSeconds(1)) { waiting?.Invoke(); waiting = null; }
                 Thread.Sleep(50);
             }
         }
+
+        // Windows: a sharing or lock violation. Linux and macOS: EWOULDBLOCK.
+        static bool InUse(Exception e) => e.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021) or 11 or 35;
     }
 }
 

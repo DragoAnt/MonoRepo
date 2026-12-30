@@ -54,18 +54,18 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         {
             var chosen = i <= last ? files[last].Chosen : null;
             if (files[i].Changed(chosen).Count == 0) continue;
-            using var file = LevelFile.OpenToChange(files[i].Path);
+            try { Again(files[i].Path, chosen); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { output.WriteLine($"da-monorepo: {files[i].Path} is out of date and cannot be written: {e.Message}"); }
+        }
+
+        void Again(string path, IReadOnlySet<string>? chosen)
+        {
+            using var file = LevelFile.OpenToChange(path);
             // Another command may have done it meanwhile.
             var changed = file.Changed(chosen);
-            if (changed.Count == 0) continue;
+            if (changed.Count == 0) return;
             var before = file.Packages.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            IReadOnlyList<string> problems;
-            try { problems = new Commands(directory, TextWriter.Null, Paths.Same(file.Path, LevelFile.GlobalPath), file.Level).Read(file, again: changed); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                output.WriteLine($"da-monorepo: {file.Path} is out of date and cannot be written: {e.Message}");
-                continue;
-            }
+            var problems = new Commands(directory, TextWriter.Null, Paths.Same(file.Path, LevelFile.GlobalPath), file.Level).Read(file, again: changed);
             foreach (var problem in problems) output.WriteLine($"da-monorepo: {problem}");
             var after = file.Packages.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (changed.Count > problems.Count)
@@ -162,8 +162,9 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
                 if (problem is NoProjectException) notes.Add($"{problem.Message}; its packages are dropped. da-monorepo sync reads it again");
                 else
                 {
-                    keep.Add(source);
-                    problems.Add($"{Path.GetFileName(source)} cannot be read now, so its packages stay listed as they were. {problem.Message}");
+                    var has = file.PackagesOf(source).Count > 0;
+                    if (has) keep.Add(source);
+                    problems.Add($"{Path.GetFileName(source)} cannot be read now, {(has ? "so its packages stay listed as they were" : "so it gives no package; da-monorepo sync reads it again")}. {problem.Message}");
                 }
                 continue;
             }
@@ -217,11 +218,12 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
                 {
                     var (found, said, unread) = SourceScan.Run(some[i]);
                     // Half a checkout would drop the packages of the other half.
-                    var broken = unread.Where(u => file.PackagesOf(some[i]).Any(p => Paths.Same(p.Project, u))).ToList();
+                    var broken = unread.Where(u => found.Count == 0 || file.PackagesOf(some[i]).Any(p => Paths.Same(p.Project, u))).ToList();
                     scans[i] = (found, said, broken.Count == 0 ? null : new ToolException(string.Join("; ", said.Where(n => broken.Any(b => n.StartsWith(Paths.Relative(some[i], b), StringComparison.Ordinal))).DefaultIfEmpty($"MSBuild could not read {string.Join(", ", broken)}"))));
                 }
                 catch (ToolException e) { scans[i] = ([], [], e); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { scans[i] = ([], [], new ToolException(e.Message)); }
+                // One checkout with something unforeseen must not stop the others.
+                catch (Exception e) { scans[i] = ([], [], new ToolException($"{some[i]}: {e.Message}")); }
             });
             return scans;
         }
@@ -259,8 +261,13 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         }
         output.WriteLine($"From source under {file.Level}: only {string.Join(", ", chosen.Select(c => c.Name))}");
         var taken = MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages;
-        foreach (var (name, isSource) in chosen.Where(c => !taken.Any(p => (c.IsSource ? p.Source : p.Id).Equals(c.Name, StringComparison.OrdinalIgnoreCase))))
-            output.WriteLine($"Note: {name} stays a package: a skip leaves it out. da-monorepo unskip takes it back");
+        foreach (var (name, isSource) in chosen)
+        {
+            var of = taken.Where(p => (isSource ? p.Source : p.Id).Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            var skip = Status.Counting(file.Level).LastOrDefault(f => f.Skips(name));
+            if (of.Count == 0) output.WriteLine($"Note: {name} stays a package: a skip{(skip == null ? "" : $" in {skip.Path}")} leaves it out");
+            else if (of.All(p => p.Keep.Length > 0)) output.WriteLine($"Note: {name} stays a package: {of[0].Keep}. da-monorepo use {of[0].Id} takes the project all the same");
+        }
         return 0;
     }
 
@@ -288,7 +295,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Use(IReadOnlyList<string> names, bool use)
     {
         using var file = use ? LevelFile.OpenToChange(FilePath) : Existing();
-        var pool = use ? MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages : [];
+        var pool = use ? Listed(file) : [];
         foreach (var name in names)
             if (!use) { if (!file.Unuse(name)) throw new ToolException($"{file.Path} does not use {name}"); }
             else if (pool.Any(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase))) file.Use(name);
@@ -311,7 +318,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     {
         using var file = attach ? LevelFile.OpenToChange(FilePath) : Existing();
         if (Path.GetExtension(project).ToLowerInvariant() is ".csproj" or ".fsproj" or ".vbproj") project = Path.GetFileNameWithoutExtension(project);
-        if (attach && !MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages.Any(p => p.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))
+        if (attach && !Listed(file).Any(p => p.Id.Equals(package, StringComparison.OrdinalIgnoreCase)))
             throw new ToolException($"no list has a package '{package}' (see da-monorepo status)");
         if (attach) file.Attach(package, project);
         else if (!file.Detach(package, project)) throw new ToolException($"{file.Path} does not attach {package} to {project}");
