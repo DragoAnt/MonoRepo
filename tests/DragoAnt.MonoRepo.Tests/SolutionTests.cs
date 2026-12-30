@@ -58,6 +58,57 @@ public sealed class SolutionTests(Feed feed)
     }
 
     [Fact]
+    public void The_solution_takes_only_what_it_uses_or_with_all_the_whole_solutions()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        const string plain = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>";
+        const string unpacked = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>";
+        w.Write("core/Acme.Unused/Acme.Unused.csproj", plain + "</Project>");
+        w.Write("core/tests/Acme.Core.Tests/Acme.Core.Tests.csproj", unpacked + "<ItemGroup><ProjectReference Include=\"../../Acme.Hidden/Acme.Hidden.csproj\" /></ItemGroup></Project>");
+        // Nobody put it into the solution of its repository.
+        w.Write("core/Acme.Hidden/Acme.Hidden.csproj", unpacked + "</Project>");
+        w.Write("core/Core.slnx", "<Solution><Folder Name=\"/docs/\"><File Path=\"readme.md\" /></Folder><Project Path=\"Acme.Core/Acme.Core.csproj\" /><Project Path=\"Acme.Unused/Acme.Unused.csproj\" /><Folder Name=\"/tests/\"><Project Path=\"tests/Acme.Core.Tests/Acme.Core.Tests.csproj\" /></Folder></Solution>");
+        foreach (var repository in new[] { "core", "lib" }) w.Git(repository, "init", "-q");
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+
+        Assert.Contains("2 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        var needed = w.Read("app/.da-monorepo/App.da-monorepo.slnx");
+        Assert.Contains("Acme.Lib.csproj", needed);
+        Assert.Contains("Acme.Core.csproj", needed);
+        Assert.DoesNotContain("Acme.Unused", needed);
+
+        Assert.Contains("5 source projects added, with the whole solutions they are in", w.Tool("app", "slnx", "App.slnx", "--all"));
+        var whole = w.Read("app/.da-monorepo/App.da-monorepo.slnx");
+        Assert.Contains("Folder Name=\"/.da-monorepo/core/tests/\"", whole);
+        Assert.Contains("../../core/readme.md", whole);
+        foreach (var project in new[] { "Acme.Unused", "Acme.Core.Tests", "Acme.Hidden", "Acme.Lib", "App" }) Assert.Contains($"/{project}.csproj", whole);
+        w.Tool("app", "dotnet", "build", ".da-monorepo/App.da-monorepo.slnx");
+        Assert.Equal("lib-source+core-source", w.RunApp());
+        Assert.Contains("takes one solution file", w.ToolFails(1, "app", "slnx", "../core", "--all"));
+    }
+
+    [Fact]
+    public void A_project_that_cannot_be_read_does_not_stop_the_solution_and_one_in_it_already_is_looked_through()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        const string unpacked = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>";
+        w.Write("core/Acme.Deep/Acme.Deep.csproj", unpacked + "</Project>");
+        w.Write("core/Acme.Broken/Acme.Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><Import Project=\"only-in-visual-studio.targets\" /></Project>");
+        w.Write("core/Acme.Inner/Acme.Inner.csproj", unpacked + "<ItemGroup><ProjectReference Include=\"../Acme.Deep/Acme.Deep.csproj\" /><ProjectReference Include=\"../Acme.Broken/Acme.Broken.csproj\" /></ItemGroup></Project>");
+        w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("</Project>", "<ItemGroup><ProjectReference Include=\"../Acme.Inner/Acme.Inner.csproj\" /><ProjectReference Include=\"../Acme.Gone/Acme.Gone.csproj\" /></ItemGroup></Project>"));
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"../core/Acme.Inner/Acme.Inner.csproj\" /></Solution>");
+        w.Tool("app", "add", "../core/Acme.Core/Acme.Core.csproj", "../lib", "--at", ".");
+        var said = w.Tool("app", "slnx", "App.slnx");
+        Assert.Contains("Acme.Broken.csproj cannot be read now", said);
+        Assert.Contains("Acme.Gone.csproj does not exist", said);
+        var solution = w.Read("app/.da-monorepo/App.da-monorepo.slnx");
+        foreach (var project in new[] { "Acme.Core", "Acme.Lib", "Acme.Deep", "Acme.Broken" }) Assert.Contains($"/{project}.csproj", solution);
+    }
+
+    [Fact]
     public void A_property_of_the_user_in_the_list_counts_in_the_solution_for_an_ide()
     {
         using var w = new Workspace(feed);

@@ -74,6 +74,8 @@ public sealed class ManyCheckoutsTests(Feed feed)
         w.WriteApp();
         w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
         w.Tool(".", "add", "core", "--at", ".");
+        Assert.Contains("Note: the solution uses none of the listed packages directly", w.Tool("app", "slnx", "App.slnx"));
+        w.Write("app/App/App.csproj", w.Read("app/App/App.csproj").Replace("</Project>", "<ItemGroup><PackageReference Include=\"Acme.Core\" Version=\"1.0.0\" /><PackageReference Include=\"Acme.Sample\" Version=\"1.0.0\" /></ItemGroup></Project>"));
         Assert.Contains("2 source projects added", w.Tool("app", "slnx", "App.slnx"));
 
         w.Write("other/core/Acme.Core/Acme.Core.csproj", project.Replace("<PropertyGroup>", "<PropertyGroup><PackageId>Acme.Other</PackageId>"));

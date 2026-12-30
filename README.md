@@ -92,7 +92,7 @@ A folder with a list gets one new folder, `.da-monorepo`, for the list, the seco
 
 ## An IDE
 
-You choose by the solution you open. `da-monorepo install` once per machine, then `da-monorepo slnx Shop.slnx` writes a second file, `.da-monorepo/Shop.da-monorepo.slnx`, with the source projects in the tree. Opened in Visual Studio or Rider it takes the source; `Shop.slnx` stays as it is and takes the packages. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
+You choose by the solution you open. `da-monorepo install` once per machine, then `da-monorepo slnx Shop.slnx` writes a second file, `.da-monorepo/Shop.da-monorepo.slnx`, with the source projects it needs in the tree, or with `--all` the whole solutions of their repositories, with folders and tests. Opened in Visual Studio or Rider it takes the source; `Shop.slnx` stays as it is and takes the packages. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
 
 ## Documentation
 

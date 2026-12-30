@@ -94,13 +94,14 @@ internal static class MsBuild
     {
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
         var (exit, output, error) = Capture(directory,
-            ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
+            ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getItem:DA_MonoRepoAttach", "-getProperty:DA_MonoRepoEnabled"],
             ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
         using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),
             Items(json, "DA_MonoRepoPackage").Select(i => new PoolPackage(
-                Text(i, "Identity"), Text(i, "Path") is { Length: > 0 } path ? Path.GetFullPath(path) : throw new ToolException($"{Text(i, "DefiningProjectFullPath")}: {Text(i, "Identity")} has no Path, the project that makes the package"), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
+                Text(i, "Identity"), Text(i, "Path") is { Length: > 0 } path ? Path.GetFullPath(path) : throw new ToolException($"{Text(i, "DefiningProjectFullPath")}: {Text(i, "Identity")} has no Path, the project that makes the package"), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList(),
+            Items(json, "DA_MonoRepoAttach").Select(i => Text(i, "Identity")).ToList());
     }
 
     /// <summary>The packages a project takes from source in any of its target frameworks: with da-monorepo dotnet started in a folder, or, without one, with plain dotnet.</summary>
@@ -196,6 +197,6 @@ internal static class MsBuild
     static string Text(JsonElement item, string name) => item.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
 }
 
-internal sealed record Pool(bool Enabled, IReadOnlyList<PoolPackage> Packages);
+internal sealed record Pool(bool Enabled, IReadOnlyList<PoolPackage> Packages, IReadOnlyList<string> Attached);
 
 internal sealed record PoolPackage(string Id, string Project, string Source, string Kind, string Keep, string File);

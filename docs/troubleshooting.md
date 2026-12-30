@@ -23,4 +23,5 @@ Start with `da-monorepo status <project>`: it shows the files that count, the pa
 | `NETSDK1045` | the .NET SDK of the consumer does not know a target framework of the source | a newer SDK in the consumer's `global.json` |
 | `NU1108` or `MSB4006` | the projects form a cycle that the packages do not | `da-monorepo skip` one of them |
 | "stays a package" in the output of `add` | it brings more than its assembly | [the limits](./concepts/how-it-works.md#limits); `da-monorepo use <package>` takes it all the same |
+| `CS0006`, a file of a source project is missing, only in an IDE | the solution lacks a project: a reference is new, or 0.1.0 wrote the solution | write it again: `da-monorepo slnx <solution>`, with `--all` if you used it |
 | an IDE does not switch | it needs the installed switch, and a restart | [Use an IDE](./how-tos/use-an-ide.md) |

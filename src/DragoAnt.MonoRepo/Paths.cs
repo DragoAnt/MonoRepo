@@ -14,7 +14,7 @@ internal static class Files
     /// <summary>The empty file that 0.1.0 held, and left.</summary>
     public static void DeleteLeftover(string path)
     {
-        try { File.Delete(path); }
+        try { if (new FileInfo(path) is { Exists: true, Length: 0 }) File.Delete(path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a 0.1.0 works right now */ }
     }
 
@@ -22,11 +22,13 @@ internal static class Files
     public static T Retry<T>(Func<T> action, TimeSpan limit, Action? waiting = null, bool denied = false)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        var used = TimeSpan.Zero;
         while (true)
         {
             try { return action(); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && watch.Elapsed < (InUse(e) ? limit : TimeSpan.FromSeconds(2)))
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && e is not (FileNotFoundException or DirectoryNotFoundException) && (InUse(e) ? watch.Elapsed < limit : watch.Elapsed - used < TimeSpan.FromSeconds(2)))
             {
+                if (InUse(e)) used = watch.Elapsed;
                 if (InUse(e) && watch.Elapsed > TimeSpan.FromSeconds(1)) { waiting?.Invoke(); waiting = null; }
                 Thread.Sleep(50);
             }
