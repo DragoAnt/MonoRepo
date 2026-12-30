@@ -42,7 +42,7 @@
 
 | Command | What it does |
 | --- | --- |
-| `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program |
+| `status [<folder or project>]` | what is listed, by which files, and what is wrong; `--json` for a program: `format` is 1, and each of the `problems` has a `code` that stays and a `text` for people |
 | `slnx <solution>` | writes `.da-monorepo/<name>.da-monorepo.slnx`, the solution with the source projects; with `install`, opening or building it switches to the source |
 | `slnx <checkout>...`, `slnx --all` | one solution for several checkouts, each with its folders and tests, in `.da-monorepo` of the folder after `--at`. After an `only`, `--all` leaves out the checkouts that make packages of which none is chosen, and names them; one that makes no package stays |
 | `skill` | prints the agent skill |

@@ -105,6 +105,11 @@ Docs: https://dragoant.github.io/MonoRepo/
             await Console.Error.WriteLineAsync($"da-monorepo: {e.Message}");
             return 1;
         }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            await Console.Error.WriteLineAsync($"da-monorepo: dotnet cannot be started, is it in PATH? {e.Message}");
+            return 1;
+        }
         finally { Console.OutputEncoding = encoding; }
     }
 

@@ -4,10 +4,17 @@ namespace DragoAnt.MonoRepo.Tests;
 public sealed class SourceNameTests(Feed feed)
 {
     [Theory]
-    [InlineData("https://dev.azure.com/acme/shop/_git/core", "shop/core")]
-    [InlineData("git@ssh.dev.azure.com:v3/acme/shop/core", "shop/core")]
+    [InlineData("https://dev.azure.com/acme/shop/_git/core", "acme/shop/core")]
+    [InlineData("https://acme@dev.azure.com/acme/shop/_git/core", "acme/shop/core")]
+    [InlineData("git@ssh.dev.azure.com:v3/acme/shop/core", "acme/shop/core")]
+    [InlineData("https://gitlab.com/acme/a/libs/core.git", "acme/a/libs/core")]
+    [InlineData("ssh://git@gitlab.example.com:2222/acme/a/libs/core.git", "acme/a/libs/core")]
+    [InlineData("git@gitlab.com:acme/a/libs/core.git", "acme/a/libs/core")]
+    [InlineData("C:\\backup\\acme\\core.git", "acme/core")]
+    [InlineData("/srv/git/acme/core.git", "acme/core")]
+    [InlineData("file:///srv/git/acme/core.git", "acme/core")]
     [InlineData("git@github.com:acme/core.git", "acme/core")]
-    public void Owner_and_name_come_from_any_forge(string address, string name)
+    public void The_path_of_the_address_is_the_name_and_https_or_ssh_does_not_matter(string address, string name)
     {
         using var w = new Workspace(feed);
         w.Git("core", "init", "-q");

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace DragoAnt.MonoRepo;
 
@@ -13,8 +14,10 @@ internal static class Git
         if (Root(directory) is not { } root) return null;
         if (Ask(directory, "remote", "get-url", "origin")?.TrimEnd('/') is not { } address) return new DirectoryInfo(root).Name;
         if (address.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) address = address[..^4];
-        // Owner and name: two owners can have a repository of one name.
-        return string.Join('/', address.Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git").TakeLast(2));
+        // The whole path without the host: groups can have a repository of one name, and a clone can use https or ssh.
+        var remote = Regex.Match(address, @"^(?:[a-z+]+://(?:[^/@]*@)?[^/]+/|[^/\\:]{2,}:(?!\\))(?:v3/)?(.+)$", RegexOptions.IgnoreCase);
+        var parts = (remote.Success && !address.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? remote.Groups[1].Value : address).Split('/', ':', '\\').Where(p => p.Length > 0 && p != "_git");
+        return string.Join('/', remote.Success && !address.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? parts : parts.TakeLast(2));
     }
 
     /// <summary>How many commits of the remote's main branch, as it was fetched last, a checkout does not have. Null: none, or not known.</summary>
@@ -37,8 +40,11 @@ internal static class Git
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
-            { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, UseShellExecute = false })!;
+            var info = new ProcessStartInfo("git", arguments)
+            { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, UseShellExecute = false };
+            // In a git hook these name the repository of the hook, whatever the folder is.
+            foreach (var name in new[] { "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX" }) info.Environment.Remove(name);
+            using var process = Process.Start(info)!;
             var error = process.StandardError.ReadToEndAsync();
             var output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();

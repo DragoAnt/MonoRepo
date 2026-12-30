@@ -28,9 +28,17 @@ internal static class MsBuild
     /// <summary>Runs dotnet on the caller's own console.</summary>
     public static int Pass(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)
     {
-        using var process = Process.Start(Start(directory, arguments, environment)) ?? throw new ToolException("dotnet did not start");
-        process.WaitForExit();
-        return process.ExitCode;
+        // Ctrl+C reaches dotnet by itself; this process waits for its end.
+        ConsoleCancelEventHandler wait = (_, e) => e.Cancel = true;
+        Console.CancelKeyPress += wait;
+        try
+        {
+            using var process = Process.Start(Start(directory, arguments, environment)) ?? throw new ToolException("dotnet did not start");
+            using var stop = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, _ => process.Kill(true));
+            process.WaitForExit();
+            return process.ExitCode;
+        }
+        finally { Console.CancelKeyPress -= wait; }
     }
 
     static ProcessStartInfo Start(string directory, IEnumerable<string> arguments, (string Name, string? Value)[] environment)
@@ -74,7 +82,7 @@ internal static class MsBuild
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
         var (exit, output, error) = Capture(directory,
             ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
-            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
+            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
         using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),

@@ -14,6 +14,9 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public static int Dotnet(string[] arguments, string current, TextWriter error)
     {
         Refresh(current, error);
+        // A solution or project below can have a nearer list.
+        foreach (var folder in arguments.Skip(1).Where(a => !a.StartsWith('-')).Select(a => Path.GetFullPath(a, current)).Where(Path.Exists).Select(p => File.Exists(p) ? Path.GetDirectoryName(p)! : p).Distinct().Where(f => LevelFile.Nearest(f) != LevelFile.Nearest(current)))
+            Refresh(folder, error);
         if (LevelFile.Nearest(current) == null && !File.Exists(LevelFile.GlobalPath))
             error.WriteLine($"da-monorepo: no {LevelFile.LocalFolder}/{LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
         var exit = MsBuild.Pass(current, arguments, MsBuild.Environment(current));

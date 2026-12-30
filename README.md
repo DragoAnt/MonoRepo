@@ -62,7 +62,7 @@ In an interactive terminal the same lines come as the warning `DAMR001`; that is
 | your own `dotnet` commands and your IDE | `da-monorepo install` once per machine and after each update of the tool, then `dotnet build -p:DA_MonoRepoEnabled=true` |
 | it always on in a folder | `da-monorepo install`, then `da-monorepo enable --at <folder>` |
 
-The command line wins over `Directory.Build.props`, and that wins over a list. Without the switch, an installed `da-monorepo` does nothing.
+The command line wins over `Directory.Build.props`, and that wins over a list. Without the switch, an installed `da-monorepo` changes nothing in a build; it only reads the lists, so a list that is no valid XML stops the builds below it.
 
 ## Choose where it applies
 

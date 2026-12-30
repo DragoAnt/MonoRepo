@@ -6,7 +6,7 @@ namespace DragoAnt.MonoRepo;
 internal static class Hook
 {
     const string HookFile = "DragoAnt.MonoRepo.Hook.props";
-    static readonly string[] EngineFiles = ["DragoAnt.MonoRepo.targets", "DragoAnt.MonoRepo.Restore.targets", "DragoAnt.MonoRepo.Swap.targets", "DragoAnt.MonoRepo.Guard.targets"];
+    static readonly string[] EngineFiles = ["DragoAnt.MonoRepo.targets", "DragoAnt.MonoRepo.Brings.targets", "DragoAnt.MonoRepo.Restore.targets", "DragoAnt.MonoRepo.Swap.targets", "DragoAnt.MonoRepo.Guard.targets"];
 
     static string Extensions => Environment.GetEnvironmentVariable("MSBuildUserExtensionsPath") is { Length: > 0 } path
         ? path : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Microsoft", "MSBuild");

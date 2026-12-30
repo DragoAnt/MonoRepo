@@ -32,6 +32,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         var chain = Chain(projects, pool);
         if (chain.Count == 0) throw new ToolException($"{string.Join(", ", consumers.Select(Path.GetFileName))} uses no package of a listed checkout (see da-monorepo status)");
         var given = versions.Select(Given).ToList();
+        using var alone = Alone();
         Prepare(folder);
 
         foreach (var package in chain) Make(package, given.LastOrDefault(g => g.Of(package)).Version);
@@ -86,7 +87,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         foreach (var assets in MsBuild.References(projects, Environment(Path.Combine(_cache, "versions.props"))).Where(r => r.Kind == "Assets").Select(r => r.Name).Distinct().Where(File.Exists))
         {
             using var json = JsonDocument.Parse(File.ReadAllText(assets));
-            foreach (var library in json.RootElement.GetProperty("libraries").EnumerateObject()) taken.Add(library.Name);
+            foreach (var library in json.RootElement.GetProperty("libraries").EnumerateObject().Where(l => l.Value.GetProperty("type").GetString() == "package")) taken.Add(library.Name);
         }
         var proved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // The highest first: what a proved package was built with is proved too.
@@ -146,16 +147,27 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         }
     }
 
+    /// <summary>Beside the list that names the checkouts.</summary>
+    string Own => Path.Combine(LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(list)! : Path.Combine(current, LevelFile.LocalFolder), "packages");
+
+    /// <summary>Two runs would delete each other's packages.</summary>
+    FileStream Alone()
+    {
+        Git.HiddenFolder(Path.GetDirectoryName(Own)!);
+        Directory.CreateDirectory(Own);
+        return Files.Retry(() => new FileStream(Path.Combine(Own, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None),
+            TimeSpan.FromHours(1), () => Console.Error.WriteLine($"da-monorepo: another pack works in {Own}; waiting for it"));
+    }
+
     void Prepare(string? folder)
     {
-        // Beside the list that names the checkouts.
-        var local = LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(list)! : Path.Combine(current, LevelFile.LocalFolder);
-        Git.HiddenFolder(local);
-        var own = Path.Combine(local, "packages");
+        var own = Own;
         if (folder == null)
         {
-            Directory.CreateDirectory(_folder = own);
-            foreach (var file in Directory.GetFiles(own, "*.*nupkg")) File.Delete(file);
+            _folder = own;
+            var last = Directory.GetFiles(own, "*.*nupkg");
+            if (last.Length > 0) output.WriteLine($"Deleted from {own}, made by the last run: {string.Join(", ", last.Select(Path.GetFileName))}");
+            foreach (var file in last) File.Delete(file);
         }
         else
         {
@@ -180,12 +192,12 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     {
         var made = Path.Combine(_cache, "new", package.Id);
         var directory = Path.GetDirectoryName(package.Project)!;
-        var (exit, said, error) = MsBuild.Capture(directory, ["pack", package.Project, "-c", "Release", $"-p:PackageOutputPath={SourceScan.Escape(made)}", "--nologo", "-tl:off", "-p:DA_MonoRepoEnabled=false", .. release == null ? Array.Empty<string>() : [$"-p:Version={release}"]], Environment(null));
+        var (exit, said, error) = MsBuild.Capture(directory, ["pack", package.Project, "-c", "Release", $"-p:PackageOutputPath={SourceScan.Escape(made)}", "--nologo", "-tl:off", "-p:DA_MonoRepoEnabled=false", "-p:GeneratePackageOnBuild=false", .. release == null ? Array.Empty<string>() : [$"-p:Version={release}"]], Environment(null));
         if (exit != 0)
             throw new ToolException($"{package.Id} does not pack. It is built with the package versions it asks for: raise them if it needs something new.\n{(said + error).Trim()}");
         var file = Directory.GetFiles(made, "*.nupkg").Where(f => !f.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase)).ToList() is [var one] ? one
             : throw new ToolException($"{package.Project} did not make one package in {made}");
-        var version = Path.GetFileNameWithoutExtension(file)[(package.Id.Length + 1)..];
+        var version = VersionOf(file);
         // The version of a developer's build, where the release tag gives the real one.
         if (version.StartsWith("9999.", StringComparison.Ordinal))
             throw new ToolException($"{package.Id} is packed as {version}, a version that is never published. Say which one you will release: --version {package.Source.Split('/')[^1]}=<version>");
@@ -221,6 +233,13 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
                 if (AssemblyVersion(entry) == FromSource)
                     throw new ToolException($"{entry.FullName} in the package {id} is left over from a build with source projects. Run dotnet clean -c Release in {directory}, then pack again");
         }
+    }
+
+    static string VersionOf(string package)
+    {
+        using var zip = ZipFile.OpenRead(package);
+        using var nuspec = zip.Entries.Single(e => !e.FullName.Contains('/') && e.Name.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)).Open();
+        return XDocument.Load(nuspec).Descendants().First(e => e.Name.LocalName == "version").Value;
     }
 
     static Version? AssemblyVersion(ZipArchiveEntry entry)
