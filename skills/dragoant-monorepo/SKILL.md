@@ -9,7 +9,7 @@ description: Build and debug .NET repositories against each other's source with 
 
 ## Before you start
 
-1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo`.
+1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo --prerelease`.
 2. `da-monorepo status --json` in the repository. `packages` lists what is switched already and by which `file`; `problems` must be empty. When a list above the repository, or the global one, has the library already, add nothing: build.
 
 ## Do it

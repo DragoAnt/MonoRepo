@@ -59,7 +59,7 @@ This error cannot be silenced.
 
 `DAMR005` (error): a `Directory.MonoRepo.props` has a format or a kind of package that the installed version does not know.
 
-**Fix:** `dotnet tool update --global DragoAnt.MonoRepo`, then `da-monorepo install` when it is installed.
+**Fix:** `dotnet tool update --global DragoAnt.MonoRepo --prerelease`, then `da-monorepo install` when it is installed.
 
 This error cannot be silenced.
 

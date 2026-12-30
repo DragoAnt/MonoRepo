@@ -15,7 +15,7 @@ src/
 1. Install the tool:
 
    ```sh
-   dotnet tool install --global DragoAnt.MonoRepo
+   dotnet tool install --global DragoAnt.MonoRepo --prerelease
    ```
 
 2. In `Shop`, list the checkout. The tool asks MSBuild which packages it makes:
