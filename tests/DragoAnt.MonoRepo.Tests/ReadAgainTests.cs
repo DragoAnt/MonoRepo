@@ -42,7 +42,8 @@ public sealed class ReadAgainTests(Feed feed)
         w.Write("core/Acme.Core/Acme.Core.csproj", "<Project Sdk=");
         foreach (var arguments in new[] { new[] { "dotnet", "--version" }, ["sync", "--at", "."], ["add", "--all", "--at", "."] })
         {
-            Assert.Contains("core cannot be read now, so its packages stay listed as they were", w.Tool(".", arguments));
+            // A script must not take the list for fresh after a sync.
+            Assert.Contains("core cannot be read now, so its packages stay listed as they were", arguments[0] == "sync" ? w.ToolFails(1, ".", arguments) : w.Tool(".", arguments));
             Assert.Contains("Include=\"Acme.Core\"", w.Read(LevelFile.Of(".")));
             Assert.Contains("Include=\"../core\"", w.Read(LevelFile.Of(".")));
         }

@@ -87,7 +87,8 @@ folder up counts, and the nearest wins. The global one, in the local application
 data of the user, comes first. --at names the folder that holds the
 .da-monorepo; default: the root of the current git checkout.
 
-Exit code: 0 done, 1 failed or status found a problem, 2 wrong arguments;
+Exit code: 0 done, 1 failed, status found a problem or sync could not read a
+checkout, 2 wrong arguments;
 dotnet returns the exit code of dotnet.
 Docs: https://dragoant.github.io/MonoRepo/
 """;
@@ -103,6 +104,11 @@ Docs: https://dragoant.github.io/MonoRepo/
         catch (Exception e) when (e is ToolException or IOException or UnauthorizedAccessException)
         {
             await Console.Error.WriteLineAsync($"da-monorepo: {e.Message}");
+            return 1;
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            await Console.Error.WriteLineAsync($"da-monorepo: dotnet cannot be started, is it in PATH? {e.Message}");
             return 1;
         }
         finally { Console.OutputEncoding = encoding; }

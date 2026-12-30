@@ -14,11 +14,15 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public static int Dotnet(string[] arguments, string current, TextWriter error)
     {
         Refresh(current, error);
+        // A solution or project below can have a nearer list.
+        var level = LevelFile.Nearest(current) is { } list ? Path.GetDirectoryName(Path.GetDirectoryName(list)!)! : null;
+        foreach (var folder in arguments.Skip(1).TakeWhile(a => a != "--").Where(a => !a.StartsWith('-')).Select(a => Path.GetFullPath(a, current)).Where(Path.Exists).Select(p => File.Exists(p) ? Path.GetDirectoryName(p)! : p).Distinct().Where(f => (level == null || Paths.Contains(level, f)) && LevelFile.Nearest(f) != LevelFile.Nearest(current)))
+            Refresh(folder, error);
         if (LevelFile.Nearest(current) == null && !File.Exists(LevelFile.GlobalPath))
             error.WriteLine($"da-monorepo: no {LevelFile.LocalFolder}/{LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
         var exit = MsBuild.Pass(current, arguments, MsBuild.Environment(current));
         // A program or a check that fails by itself is no reason to look at the checkouts.
-        if (exit != 0 && arguments is ["build" or "test" or "pack" or "publish" or "msbuild", ..]) foreach (var hint in Hints(current)) error.WriteLine($"da-monorepo: {hint}");
+        if (exit != 0 && !MsBuild.Stopped && arguments is ["build" or "test" or "pack" or "publish" or "msbuild", ..]) foreach (var hint in Hints(current)) error.WriteLine($"da-monorepo: {hint}");
         return exit;
     }
 
@@ -115,8 +119,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Sync()
     {
         using var file = Existing();
-        Read(file);
-        return 0;
+        return Read(file).Count > 0 ? 1 : 0;
     }
 
     /// <summary>Asks the checkouts for their packages and writes the file. Returns what is wrong with those that could not be read; their packages stay as they were.</summary>
@@ -237,7 +240,6 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         var pool = Listed(file);
         foreach (var name in names)
         {
-            if (file.Skips(name)) continue;
             var (found, isSource) = Find(pool, name);
             file.Skip(found, isSource);
             output.WriteLine($"{name} stays a package under {file.Level}");

@@ -52,7 +52,7 @@ flowchart LR
 
 `add --all` takes the checkouts that make a package and leaves the others out. You never name a package: MSBuild says which ones a checkout makes.
 
-**`only` takes names of repositories or packages.** A repository is called as in its `origin`, `owner/name`, and the last part is enough. `add` prints the names in its first column.
+**`only` takes names of repositories or packages.** A repository is called as in its `origin`, `owner/name` or `group/team/name`, and the last part is enough. `add` prints the names in its first column.
 
 ## 2. Other repositories for each task
 
@@ -61,16 +61,16 @@ The list stays, the choice changes:
 ```sh
 cd /src
 da-monorepo only Common Orders --at .    # Monday
-da-monorepo only Shop --at .             # Tuesday: replaces Monday's choice
+da-monorepo only Billing --at .          # Tuesday: replaces Monday's choice
 da-monorepo status                       # what counts now, and what is listed but off
 ```
 
 ```mermaid
 flowchart TB
     L["the list: 43 repositories"] --> M["Monday<br/>only Common Orders"]
-    L --> T["Tuesday<br/>only Shop"]
+    L --> T["Tuesday<br/>only Billing"]
     M --> MS["Common and Orders from source<br/>41 as packages"]
-    T --> TS["Shop from source<br/>42 as packages"]
+    T --> TS["Billing from source<br/>42 as packages"]
 ```
 
 A repository that you did not choose stays a package, also when a chosen one uses it.
@@ -208,4 +208,4 @@ It stops when `Orders` still asks for the old `Common`. When each repository pub
 Two that sound like "off" and are not:
 
 - **`only --undo`** ends the choice, so *everything* that is listed comes from source again.
-- **`disable`** ends what `enable` did, for plain `dotnet build` and the IDE. `da-monorepo dotnet` switches in any case.
+- **`disable`** ends what `enable` did, for plain `dotnet build` and the IDE. `da-monorepo dotnet` switches all the same. Only `DA_MonoRepoEnabled=false` in a project or its `Directory.Build.props` keeps that repository on packages, and the build says so.

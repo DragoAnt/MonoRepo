@@ -9,7 +9,7 @@ description: Build and debug .NET repositories against each other's source with 
 
 ## Before you start
 
-1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo --prerelease`.
+1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo`.
 2. `da-monorepo status --json` in the repository. `packages` lists what is switched already and by which `file`; `problems` must be empty. A package with a `keep` stays a package, and `keep` says why. When a list above the repository, or the global one, has the library already, add nothing: build.
 
 ## Do it
@@ -41,7 +41,7 @@ The build takes what is on the disk in the listed folder: the checked-out branch
 | one repository needs something else than the list above it | in that repository: `skip`, `add`, `only` or `clear`; the nearer list wins |
 | every repository of the machine | only when the user asks: `--global` in place of `--at`. It is a `.da-monorepo` too, in the local application data of the user, and read first everywhere |
 
-- **A repository is called** as in its `origin`, `owner/name`; the last part is enough: `only Common Orders`. `add` prints the names in its first column, `status` too.
+- **A repository is called** as in its `origin`, `owner/name` or `group/team/name`; the last part is enough: `only Common Orders`. `add` prints the names in its first column, `status` too.
 - `add --all` leaves out checkouts that make no package. When two make the same one, the first counts and a note names the other. Many repositories take a minute or two.
 - What is listed but not chosen stays a package, also for a chosen repository that uses it. `status --json` has it in `off`.
 

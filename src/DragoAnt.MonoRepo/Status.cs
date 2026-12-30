@@ -2,6 +2,9 @@ using System.Text.Json;
 
 namespace DragoAnt.MonoRepo;
 
+/// <summary>Code is for programs and stays; Text is for people.</summary>
+internal sealed record Problem(string Code, string Text);
+
 internal sealed class Status(string current, TextWriter output)
 {
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -24,14 +27,15 @@ internal sealed class Status(string current, TextWriter output)
         var sdk = MsBuild.SdkVersion(directory);
         var variables = Variables.Where(v => Environment.GetEnvironmentVariable(v) is { Length: > 0 }).Select(v => $"{v}={Environment.GetEnvironmentVariable(v)}").ToList();
         var hook = Hook.State;
-        if (hook == "outdated") problems.Add($"the installed switch is of version {Hook.InstalledVersion}, this tool is {Program.Version}: run da-monorepo install");
-        else if (hook == "installed" && MsBuild.Check(directory) is { Loaded: false } check) problems.Add($"the .NET SDK {check.Sdk} does not load the installed switch; da-monorepo dotnet works without it");
-        if (pool.Enabled && hook == "not installed") problems.Add("a file switches it on, but a plain dotnet build does not see it: run da-monorepo install");
+        if (hook == "outdated") problems.Add(new("install-outdated", $"the installed switch is of version {Hook.InstalledVersion}, this tool is {Program.Version}: run da-monorepo install"));
+        else if (hook == "installed" && MsBuild.Check(directory) is { Loaded: false } check) problems.Add(new("install-not-loaded", $"the .NET SDK {check.Sdk} does not load the installed switch; da-monorepo dotnet works without it"));
+        if (pool.Enabled && hook == "not installed") problems.Add(new("install-missing", "a file switches it on, but a plain dotnet build does not see it: run da-monorepo install"));
 
         if (json)
         {
             output.WriteLine(JsonSerializer.Serialize(new
             {
+                Format = 1,
                 Folder = directory,
                 EnabledByFile = pool.Enabled,
                 Install = hook,
@@ -65,7 +69,7 @@ internal sealed class Status(string current, TextWriter output)
             if (off.Count > 0) Section("Listed, but packages here (only, skip)", off.GroupBy(p => p.Source).Select(s => (s.Key.Length > 0 ? s.Key : "no source", s.Count() is 1 ? s.First().Id : $"{s.Count()} packages")), "");
         }
         if (variables.Count > 0) Section("Environment variables that count", variables.Select(v => (v, "")), "");
-        if (problems.Count > 0) Section("Problems", problems.Select(p => (p, "")), "");
+        if (problems.Count > 0) Section("Problems", problems.Select(p => (p.Text, "")), "");
         return problems.Count > 0 ? 1 : 0;
     }
 
@@ -92,13 +96,13 @@ internal sealed class Status(string current, TextWriter output)
     /// <summary>The files that count for a folder: from the last one that ignores those before it.</summary>
     internal static List<LevelFile> Counting(string directory) => Files(directory) is var files && files.FindLastIndex(f => f.Clear) is > 0 and var clear ? files[clear..] : files;
 
-    static IEnumerable<string> Problems(List<LevelFile> files)
+    static IEnumerable<Problem> Problems(List<LevelFile> files)
     {
         foreach (var file in files)
         {
-            foreach (var source in file.Sources.Where(s => !Path.Exists(s))) yield return $"{file.Path} lists {source}, which does not exist";
+            foreach (var source in file.Sources.Where(s => !Path.Exists(s))) yield return new("source-missing", $"{file.Path} lists {source}, which does not exist");
             var gone = file.Packages.Where(p => !File.Exists(p.Project)).Select(p => p.Id).ToList();
-            if (gone.Count > 0) yield return $"{file.Path} names projects that do not exist ({string.Join(", ", gone)}), so the packages are used: run da-monorepo sync";
+            if (gone.Count > 0) yield return new("project-missing", $"{file.Path} names projects that do not exist ({string.Join(", ", gone)}), so the packages are used: run da-monorepo sync");
         }
     }
 }

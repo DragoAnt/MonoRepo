@@ -14,57 +14,7 @@
       <_DA_MonoRepoNewer Include="@(DA_MonoRepoRead)" Condition="'%(DA_MonoRepoRead.Format)'!='' AND '%(DA_MonoRepoRead.Format)'!='1'" />
       <_DA_MonoRepoNewer Include="@(DA_MonoRepoPackage)" Condition="'%(DA_MonoRepoPackage.Kind)'!='' AND '%(DA_MonoRepoPackage.Kind)'!='Analyzer' AND '%(DA_MonoRepoPackage.Kind)'!='WithAnalyzer'" />
     </ItemGroup>
-    <Error Code="DAMR005" File="$(MSBuildProjectFullPath)" Condition="'@(_DA_MonoRepoNewer)'!=''" Text="A newer da-monorepo wrote what this one cannot read: @(_DA_MonoRepoNewer, ', '). Fix: Update the tool, dotnet tool update --global DragoAnt.MonoRepo --prerelease, and run da-monorepo install if it is installed. This error cannot be silenced. Docs: https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md#damr005" />
-  </Target>
-
-  <!-- What this project packs, by its path in the package. PackagePath is a file when it has the extension of the file, else a folder. -->
-  <Target Name="_DA_MonoRepoPacked">
-    <ItemGroup>
-      <_DA_MonoRepoItem Include="@(None);@(Content);@(TfmSpecificPackageFile)" />
-      <_DA_MonoRepoPackedAs Include="%(_DA_MonoRepoItem.PackagePath)" From="%(_DA_MonoRepoItem.FullPath)" Name="%(_DA_MonoRepoItem.RecursiveDir)%(_DA_MonoRepoItem.Filename)%(_DA_MonoRepoItem.Extension)" Ext="%(_DA_MonoRepoItem.Extension)"
-                             Condition="'%(_DA_MonoRepoItem.PackagePath)'!='' AND '%(_DA_MonoRepoItem.Pack)'!='false'" />
-      <_DA_MonoRepoPackedAs At="$([System.String]::Copy('%(Identity)').Replace('\','/').TrimStart('/').TrimEnd('/'))/%(Name)" />
-      <_DA_MonoRepoPackedAs AtExt="$([System.IO.Path]::GetExtension('%(Identity)'))" />
-      <_DA_MonoRepoPackedAs Condition="'%(_DA_MonoRepoPackedAs.Ext)'!='' AND '%(_DA_MonoRepoPackedAs.AtExt)'=='%(_DA_MonoRepoPackedAs.Ext)'"
-                            At="$([System.String]::Copy('%(Identity)').Replace('\','/').TrimStart('/'))" />
-    </ItemGroup>
-  </Target>
-
-  <!-- build/ files find their neighbours by relative path, so everything packed but assemblies is laid out as in the package. -->
-  <Target Name="DA_MonoRepoStageBuildFiles" DependsOnTargets="_DA_MonoRepoPacked" Returns="@(_DA_MonoRepoStagedImport)">
-    <PropertyGroup>
-      <_DA_MonoRepoStage>$(MSBuildProjectExtensionsPath)da-monorepo/</_DA_MonoRepoStage>
-    </PropertyGroup>
-    <ItemGroup>
-      <_DA_MonoRepoStaged Include="@(_DA_MonoRepoPackedAs->'%(From)')" Condition="'%(Ext)'!='.dll' AND '%(Ext)'!='.pdb' AND '%(Ext)'!='.exe' AND Exists('%(From)')" />
-    </ItemGroup>
-    <Copy SourceFiles="@(_DA_MonoRepoStaged)" DestinationFiles="@(_DA_MonoRepoStaged->'$(_DA_MonoRepoStage)%(At)')" SkipUnchangedFiles="true" Condition="'@(_DA_MonoRepoStaged)'!=''" />
-    <ItemGroup>
-      <_DA_MonoRepoBuildAt Include="@(_DA_MonoRepoStaged->'%(At)')" From="$(MSBuildProjectFile)" />
-      <_DA_MonoRepoBuild Include="@(_DA_MonoRepoBuildAt)" Condition="'%(Identity)'=='build/$(PackageId).props' OR '%(Identity)'=='build/$(PackageId).targets'" />
-    </ItemGroup>
-    <PropertyGroup>
-      <!-- A direct reference gets buildTransitive/ when there is no build/. -->
-      <_DA_MonoRepoOnlyTransitive Condition="'@(_DA_MonoRepoBuild)'==''">true</_DA_MonoRepoOnlyTransitive>
-    </PropertyGroup>
-    <ItemGroup>
-      <_DA_MonoRepoBuild Include="@(_DA_MonoRepoBuildAt)" Condition="'$(_DA_MonoRepoOnlyTransitive)'=='true' AND ('%(Identity)'=='buildTransitive/$(PackageId).props' OR '%(Identity)'=='buildTransitive/$(PackageId).targets')" />
-      <_DA_MonoRepoStagedImport Include="@(_DA_MonoRepoBuild->'$(_DA_MonoRepoStage)%(Identity)')" />
-    </ItemGroup>
-  </Target>
-
-  <!-- The project's own targets that add files to its package. NuGet lists one there that exists in some projects only. -->
-  <Target Name="_DA_MonoRepoPackTargets">
-    <ItemGroup>
-      <_DA_MonoRepoPackTarget Include="$(TargetsForTfmSpecificContentInPackage)" Exclude="_PackProjectToolValidation" />
-    </ItemGroup>
-    <CallTarget Targets="@(_DA_MonoRepoPackTarget)" Condition="'@(_DA_MonoRepoPackTarget)'!=''" />
-  </Target>
-
-  <Target Name="DA_MonoRepoPackedAnalyzers" DependsOnTargets="_DA_MonoRepoPackTargets;_DA_MonoRepoPacked" Returns="@(_DA_MonoRepoAnalyzerFile)">
-    <ItemGroup>
-      <_DA_MonoRepoAnalyzerFile Include="@(_DA_MonoRepoPackedAs->'%(From)')" Condition="$([System.String]::Copy('%(At)').StartsWith('analyzers/')) AND '%(Ext)'=='.dll' AND Exists('%(From)')" />
-    </ItemGroup>
+    <Error Code="DAMR005" File="$(MSBuildProjectFullPath)" Condition="'@(_DA_MonoRepoNewer)'!=''" Text="A newer da-monorepo wrote what this one cannot read: @(_DA_MonoRepoNewer, ', '). Fix: Update the tool, dotnet tool update --global DragoAnt.MonoRepo, and run da-monorepo install if it is installed. This error cannot be silenced. Docs: https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md#damr005" />
   </Target>
 
 </Project>

@@ -13,7 +13,7 @@ An agent that fixes a library often cannot see whether the fix works where the p
 1. Install the tool and its skill, in the open [Agent Skills](https://agentskills.io) format. For Claude Code:
 
    ```sh
-   dotnet tool install --global DragoAnt.MonoRepo --prerelease
+   dotnet tool install --global DragoAnt.MonoRepo
    mkdir -p ~/.claude/skills/dragoant-monorepo
    da-monorepo skill > ~/.claude/skills/dragoant-monorepo/SKILL.md
    ```
@@ -32,7 +32,7 @@ Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.
 `Shop` uses the package `Acme.Lib`, and `Acme.Lib` uses the package `Acme.Core`. The three repositories are next to each other, and you want to change `Core` and see it in `Shop`:
 
 ```sh
-dotnet tool install --global DragoAnt.MonoRepo --prerelease
+dotnet tool install --global DragoAnt.MonoRepo
 
 da-monorepo add Core Lib --at .      # in the folder above the three
 cd Shop
@@ -62,7 +62,7 @@ In an interactive terminal the same lines come as the warning `DAMR001`; that is
 | your own `dotnet` commands and your IDE | `da-monorepo install` once per machine and after each update of the tool, then `dotnet build -p:DA_MonoRepoEnabled=true` |
 | it always on in a folder | `da-monorepo install`, then `da-monorepo enable --at <folder>` |
 
-The command line wins over `Directory.Build.props`, and that wins over a list. Without the switch, an installed `da-monorepo` does nothing.
+The command line wins over `Directory.Build.props`, and that wins over a list. Without the switch, an installed `da-monorepo` changes nothing in a build; it only reads the lists, so a list that is no valid XML stops the builds below it.
 
 ## Choose where it applies
 

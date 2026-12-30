@@ -92,7 +92,14 @@ internal sealed class LevelFile : IDisposable
         path = System.IO.Path.GetFullPath(path);
         if (File.Exists(path))
         {
-            try { return new LevelFile(path, Files.Retry(() => XDocument.Load(path), TimeSpan.FromSeconds(5))); }
+            try
+            {
+                var known = new LevelFile(path, Files.Retry(() => XDocument.Load(path), TimeSpan.FromSeconds(5)));
+                // To write it again would lose what this version does not know.
+                if (known.Root.Descendants("DA_MonoRepoRead").Select(e => (string?)e.Attribute("Format")).FirstOrDefault(f => f is not (null or "" or "1")) is { } format)
+                    throw new ToolException($"DAMR005: {path} was written by a newer da-monorepo (format {format}). Update this one: dotnet tool update --global DragoAnt.MonoRepo");
+                return known;
+            }
             catch (System.Xml.XmlException e) { throw new ToolException($"{path} is not valid XML: {e.Message}"); }
         }
         var root = new XElement("Project",
@@ -101,22 +108,31 @@ internal sealed class LevelFile : IDisposable
         root.Add(new XElement("ItemGroup", new XAttribute("Label", "File"), new XElement("DA_MonoRepoRead", new XAttribute("Include", "$(MSBuildThisFileFullPath)"), new XAttribute("Format", "1"))));
         if (!Paths.Same(path, GlobalPath))
         {
+            root.Add(AboveGroup());
             const string above = "_DA_MonoRepoAbove";
-            root.Add(new XElement("PropertyGroup", new XAttribute("Label", "Above"),
-                new XElement(above, $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))"),
-                new XElement(above, new XAttribute("Condition", $"'$({above})'!=''"), $"$([MSBuild]::NormalizePath('$({above})', '{LocalFolder}/{FileName}'))"),
-                new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(DA_MonoRepoGlobalFile)'"), "$(_DA_MonoRepoOverGlobal)"),
-                // In the root of a drive the search ends where it began.
-                new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(MSBuildThisFileFullPath)'"), "")));
             root.Add(new XElement("Import", new XAttribute("Project", $"$({above})"), new XAttribute("Condition", $"'$({above})'!=''")));
         }
         return new LevelFile(path, new XDocument(root));
+    }
+
+    /// <summary>How the file finds the one above it.</summary>
+    static XElement AboveGroup()
+    {
+        const string above = "_DA_MonoRepoAbove";
+        return new XElement("PropertyGroup", new XAttribute("Label", "Above"),
+            new XElement(above, $"$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildThisFileDirectory)../..', '{LocalFolder}/{FileName}'))"),
+            new XElement(above, new XAttribute("Condition", $"'$({above})'!=''"), $"$([MSBuild]::NormalizePath('$({above})', '{LocalFolder}/{FileName}'))"),
+            new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(DA_MonoRepoGlobalFile)'"), "$(_DA_MonoRepoOverGlobal)"),
+            // In the root of a drive the search ends where it began.
+            new XElement(above, new XAttribute("Condition", $"'$({above})'=='$(MSBuildThisFileFullPath)'"), ""));
     }
 
     public void Save()
     {
         if (Paths.Same(Path, GlobalPath)) System.IO.Directory.CreateDirectory(Directory);
         else Git.HiddenFolder(Directory);
+        // Written again each time, so that a list of today follows a later version.
+        Root.Elements("PropertyGroup").FirstOrDefault(g => (string?)g.Attribute("Label") == "Above")?.ReplaceWith(AboveGroup());
         foreach (var empty in Root.Elements("ItemGroup").Where(g => g.Attribute("Label") != null && !g.HasElements).ToList()) empty.Remove();
         // A > needs no escape in an attribute, and people read these lines.
         // Whole or not at all: every build below reads it.
@@ -322,6 +338,8 @@ internal sealed class LevelFile : IDisposable
     public bool Unskip(string name)
     {
         var found = Existing("Skip")?.Elements().Where(e => (string?)e.Attribute("Remove") is { } r && IsSkipOf(r, name)).ToList() ?? [];
+        // A whole name wins over the ending of another one.
+        if (found.Where(e => (string?)e.Attribute("Remove") is { } r && (r.Equals(name, StringComparison.OrdinalIgnoreCase) || r.Equals(BySource(name), StringComparison.OrdinalIgnoreCase))).ToList() is { Count: > 0 } whole) found = whole;
         found.Remove();
         return found.Count > 0;
     }

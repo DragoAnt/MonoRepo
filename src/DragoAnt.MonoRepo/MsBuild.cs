@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace DragoAnt.MonoRepo;
@@ -28,10 +29,30 @@ internal static class MsBuild
     /// <summary>Runs dotnet on the caller's own console.</summary>
     public static int Pass(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)
     {
-        using var process = Process.Start(Start(directory, arguments, environment)) ?? throw new ToolException("dotnet did not start");
-        process.WaitForExit();
-        return process.ExitCode;
+        // Ctrl+C reaches dotnet by itself; this process waits for its end.
+        ConsoleCancelEventHandler wait = (_, e) => e.Cancel = Stopped = true;
+        Console.CancelKeyPress += wait;
+        try
+        {
+            using var process = Process.Start(Start(directory, arguments, environment)) ?? throw new ToolException("dotnet did not start");
+            using var stop = OperatingSystem.IsWindows() ? null : PosixSignalRegistration.Create(PosixSignal.SIGTERM, signal =>
+            {
+                signal.Cancel = Stopped = true;
+                // A server ends by itself when it is asked to; ASP.NET takes up to 30 seconds.
+                kill(process.Id, 15);
+                Task.Delay(TimeSpan.FromSeconds(40)).ContinueWith(_ => { try { process.Kill(true); } catch (InvalidOperationException) { /* it has ended */ } });
+            });
+            process.WaitForExit();
+            return process.ExitCode;
+        }
+        finally { Console.CancelKeyPress -= wait; }
     }
+
+    /// <summary>Whether somebody stopped the command, so its exit code says nothing about the build.</summary>
+    public static bool Stopped { get; private set; }
+
+    [DllImport("libc")]
+    static extern int kill(int process, int signal);
 
     static ProcessStartInfo Start(string directory, IEnumerable<string> arguments, (string Name, string? Value)[] environment)
     {
@@ -74,12 +95,12 @@ internal static class MsBuild
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
         var (exit, output, error) = Capture(directory,
             ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
-            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
+            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
         using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),
             Items(json, "DA_MonoRepoPackage").Select(i => new PoolPackage(
-                Text(i, "Identity"), Path.GetFullPath(Text(i, "Path")), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
+                Text(i, "Identity"), Text(i, "Path") is { Length: > 0 } path ? Path.GetFullPath(path) : throw new ToolException($"{Text(i, "DefiningProjectFullPath")}: {Text(i, "Identity")} has no Path, the project that makes the package"), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
     }
 
     /// <summary>The packages a project takes from source in any of its target frameworks: with da-monorepo dotnet started in a folder, or, without one, with plain dotnet.</summary>
