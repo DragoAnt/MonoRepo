@@ -12,7 +12,7 @@ internal static class MsBuild
 
     public static (int Exit, string Output, string Error) Capture(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)
     {
-        var info = Start(directory, arguments, environment);
+        var info = Start(directory, arguments, [WithoutServer, .. environment]);
         info.RedirectStandardOutput = info.RedirectStandardError = true;
         info.StandardOutputEncoding = info.StandardErrorEncoding = System.Text.Encoding.UTF8;
         using var process = Process.Start(info) ?? throw new ToolException("dotnet did not start");
@@ -21,6 +21,9 @@ internal static class MsBuild
         process.WaitForExit();
         return (process.ExitCode, output, error.Result);
     }
+
+    /// <summary>For the tool's own questions and proofs: several of them run at once, and with the MSBuild server, on by default since .NET 11, one ended now and then without a word on macOS. It makes them no faster.</summary>
+    public static readonly (string Name, string? Value) WithoutServer = ("DOTNET_CLI_USE_MSBUILD_SERVER", "false");
 
     /// <summary>Runs dotnet on the caller's own console.</summary>
     public static int Pass(string directory, IEnumerable<string> arguments, params (string Name, string? Value)[] environment)

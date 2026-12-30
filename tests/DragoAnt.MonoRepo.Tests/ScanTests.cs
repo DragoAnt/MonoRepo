@@ -6,6 +6,16 @@ public sealed class ScanTests(Feed feed)
     const string Library = "<TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework>";
 
     [Fact]
+    public void The_tool_asks_without_the_build_server_and_the_user_builds_as_set()
+    {
+        using var w = new Workspace(feed);
+        w.Set("DOTNET_CLI_USE_MSBUILD_SERVER", "true");
+        w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("<PropertyGroup>", "<PropertyGroup><PackageId>Acme.$(DOTNET_CLI_USE_MSBUILD_SERVER)</PackageId>"));
+        Assert.Contains("Acme.false", w.Tool(".", "add", "core", "--at", "."));
+        Assert.Contains("Acme.true", w.Tool(".", "dotnet", "msbuild", "core/Acme.Core", "-getProperty:PackageId"));
+    }
+
+    [Fact]
     public void Packages_that_bring_more_than_a_project_can_stay_packages_and_tests_are_none()
     {
         using var w = new Workspace(feed);

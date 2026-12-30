@@ -267,7 +267,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
 
     (string Name, string? Value)[] Environment(string? versions) =>
     [
-        .. MsBuild.Load(MsBuild.PackedEngine),
+        .. MsBuild.Load(MsBuild.PackedEngine), MsBuild.WithoutServer,
         ("DA_MonoRepoPacked", _folder), ("DA_MonoRepoPackedCache", _cache), ("DA_MonoRepoPackedFallback", _fallback), ("DA_MonoRepoPackedVersions", versions),
     ];
 }
