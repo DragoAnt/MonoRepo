@@ -14,7 +14,7 @@
       <_DA_MonoRepoNewer Include="@(DA_MonoRepoRead)" Condition="'%(DA_MonoRepoRead.Format)'!='' AND '%(DA_MonoRepoRead.Format)'!='1'" />
       <_DA_MonoRepoNewer Include="@(DA_MonoRepoPackage)" Condition="'%(DA_MonoRepoPackage.Kind)'!='' AND '%(DA_MonoRepoPackage.Kind)'!='Analyzer' AND '%(DA_MonoRepoPackage.Kind)'!='WithAnalyzer'" />
     </ItemGroup>
-    <Error Code="DAMR005" File="$(MSBuildProjectFullPath)" Condition="'@(_DA_MonoRepoNewer)'!=''" Text="A newer da-monorepo wrote what this one cannot read: @(_DA_MonoRepoNewer, ', '). Fix: Update the tool, dotnet tool update --global DragoAnt.MonoRepo, and run da-monorepo install if it is installed. This error cannot be silenced. Docs: https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md#damr005" />
+    <Error Code="DAMR005" File="$(MSBuildProjectFullPath)" Condition="'@(_DA_MonoRepoNewer)'!=''" Text="A newer da-monorepo wrote what this one cannot read: @(_DA_MonoRepoNewer, ', '). Fix: Update the tool, dotnet tool update --global DragoAnt.MonoRepo --prerelease, and run da-monorepo install if it is installed. This error cannot be silenced. Docs: https://github.com/DragoAnt/MonoRepo/blob/main/docs/reference/codes.md#damr005" />
   </Target>
 
   <!-- What this project packs, by its path in the package. PackagePath is a file when it has the extension of the file, else a folder. -->
