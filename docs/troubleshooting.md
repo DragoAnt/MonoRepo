@@ -16,6 +16,7 @@ Start with `da-monorepo status <project>`: it shows the files that count, the pa
 | green from source, broken with the packages | a library asks for the old version of another one, or a version was not raised | [`da-monorepo pack`](./how-tos/publish-what-you-tested.md) finds it before you publish |
 | the first library is source, the next one a package | only one repository's `Directory.Build.props` has the switch | `da-monorepo dotnet`, or `da-monorepo enable --at <folder above both>` |
 | "keeps packages, because the source has no target framework for it" | the library was built for newer frameworks than this project has | nothing, or add the framework to the library and run `da-monorepo sync` |
+| on macOS, a `dotnet` command ends with exit code 1 and prints nothing | seen with .NET 11 when several commands run at the same time and the MSBuild server is on, its default; the reason is not known yet | `export DOTNET_CLI_USE_MSBUILD_SERVER=false`, or run it again |
 | `CS2012`, a file of a library is used by another process | two builds compile the same checkout at the same time | one after the other, or a worktree for each of them |
 | `NU1201` | the list is older than the target frameworks of the source | `da-monorepo sync` |
 | `NETSDK1045` | the .NET SDK of the consumer does not know a target framework of the source | a newer SDK in the consumer's `global.json` |

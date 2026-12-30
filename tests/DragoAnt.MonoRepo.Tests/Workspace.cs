@@ -120,6 +120,8 @@ public sealed class Workspace : IDisposable
             ["AfterMicrosoftNETSdkTargets"] = null,
             ["DOTNET_CLI_UI_LANGUAGE"] = "en",
         };
+        // Several builds at once: now and then one ends without a word there. See the troubleshooting page.
+        if (OperatingSystem.IsMacOS()) _environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
     }
 
     public string Root { get; }
