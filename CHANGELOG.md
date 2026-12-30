@@ -2,6 +2,8 @@
 
 ## 0.1.1
 
+- `slnx` adds the projects that the source projects reference and that make no package. An IDE builds only what is in the solution, and stopped with `CS0006`.
+- Your own properties in the list, with the condition `'$(DA_MonoRepoEnabled)'=='true'`, count in the solution that `slnx` writes too.
 - No empty `lock` and `pack.lock` in `.da-monorepo` any more; those of 0.1.0 are deleted with the next change. Do not change one list with 0.1.0 and 0.1.1 at the same moment: they do not wait for each other.
 
 ## 0.1.0

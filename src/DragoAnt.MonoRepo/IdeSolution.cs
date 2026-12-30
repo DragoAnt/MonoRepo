@@ -24,15 +24,27 @@ internal static class IdeSolution
             }
         var known = model.SolutionProjects.Select(p => Path.GetFullPath(p.FilePath, Path.GetDirectoryName(target)!)).ToList();
         var added = 0;
-        foreach (var package in packages.Where(p => p.Keep.Length == 0 && File.Exists(p.Project) && !known.Any(k => Paths.Same(k, p.Project))))
+        var sources = packages.Where(p => p.Keep.Length == 0 && File.Exists(p.Project)).Select(p => (p.Project, p.Source)).ToList();
+        foreach (var (project, source) in sources) Add(project, source);
+        // An IDE builds only what is in the solution, so what the source projects reference and nobody packs is needed too.
+        for (var next = sources; next.Count > 0;)
         {
-            var folder = $"/{LevelFile.LocalFolder}/{(package.Source.Length > 0 ? package.Source : "other")}/";
-            model.AddProject(Moved(package.Project), null, FreeFolder(model, folder, package.Project));
-            added++;
+            var references = MsBuild.References(next.Select(n => n.Project).ToList());
+            next = references.Where(r => r.Kind == "Project").Select(r => (Project: Path.GetFullPath(r.Name), next.First(n => Paths.Same(n.Project, r.Of)).Source))
+                .Where(r => File.Exists(r.Project) && IsProject(r.Project)).DistinctBy(r => r.Project).Where(r => Add(r.Project, r.Source)).ToList();
         }
         Git.HiddenFolder(Path.GetDirectoryName(target)!);
         await SolutionSerializers.SlnXml.SaveAsync(target, model, CancellationToken.None);
         return (target, added);
+
+        bool Add(string project, string source)
+        {
+            if (known.Any(k => Paths.Same(k, project))) return false;
+            known.Add(project);
+            model.AddProject(Moved(project), null, FreeFolder(model, $"/{LevelFile.LocalFolder}/{(source.Length > 0 ? source : "other")}/", project));
+            added++;
+            return true;
+        }
     }
 
     /// <summary>One solution for several checkouts: each with its own solution folders, tests and files, below a folder of its name.</summary>
