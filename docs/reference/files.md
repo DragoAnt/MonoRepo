@@ -63,7 +63,19 @@ It is an ordinary MSBuild file. The tool changes the labelled groups and the swi
 </ItemGroup>
 ```
 
-What the tool adds to a package it found:
+### Your own properties
+
+A property in the list counts for builds with source projects, in every repository below it, and no repository changes. Use it for a check that was made for the projects of one repository and stops at a source project from another one:
+
+```xml
+<PropertyGroup Condition="'$(DA_MonoRepoEnabled)'=='true'">
+  <AcmeAnalyzersRequired>false</AcmeAnalyzersRequired>
+</PropertyGroup>
+```
+
+### What the tool writes
+
+What it adds to a package it found:
 
 | Attribute | Meaning |
 | --- | --- |

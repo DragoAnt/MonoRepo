@@ -48,6 +48,8 @@ flowchart LR
     A -->|package| X[the other 40]
 ```
 
+**Before you start, bring the checkouts up to date.** A checkout can be older than the package it replaces, and then members are missing. `only` tells you: *Common is 137 commits behind origin/main, as fetched last.*
+
 `add --all` takes the checkouts that make a package and leaves the others out. You never name a package: MSBuild says which ones a checkout makes.
 
 **`only` takes names of repositories or packages.** A repository is called as in its `origin`, `owner/name`, and the last part is enough. `add` prints the names in its first column.

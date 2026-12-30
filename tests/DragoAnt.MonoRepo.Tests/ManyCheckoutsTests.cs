@@ -75,4 +75,29 @@ public sealed class ManyCheckoutsTests(Feed feed)
         w.Write("lib/Lib.slnx", "<Solution />");
         Assert.Contains("changed: lib", w.Tool(".", "dotnet", "--version"));
     }
+
+    [Fact]
+    public void An_old_checkout_is_named_when_it_is_chosen_and_when_a_build_fails()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp("System.Console.WriteLine(Acme.Core.Fresh);", "Acme.Core");
+        w.Git("core", "init", "-q", "-b", "main");
+        w.Git("core", "add", ".");
+        w.Git("core", "commit", "-q", "-m", "old");
+        w.Git(".", "clone", "-q", "--bare", "core", "server/core.git");
+        w.Git("core", "remote", "add", "origin", w.At("server/core.git"));
+        w.Write("core/Acme.Core/Core.cs", """namespace Acme; public static class Core { public static string Name => "core-new"; public static string Fresh => "fresh"; }""");
+        w.Git("core", "commit", "-q", "-am", "new");
+        w.Git("core", "push", "-q", "origin", "main");
+        w.Git("core", "fetch", "-q", "origin");
+        w.Git("core", "reset", "-q", "--hard", "HEAD~1");
+        w.Tool(".", "add", "core", "--at", ".");
+
+        Assert.Contains("core is 1 commit behind origin/main, as fetched last", w.Tool(".", "only", "core", "--at", "."));
+        Assert.Contains("core is 1 commit behind origin/main, as fetched last. A member that is missing may be there", w.ToolFails(1, "app", "dotnet", "build", "App"));
+
+        w.Git("core", "merge", "-q", "--ff-only", "origin/main");
+        Assert.DoesNotContain("behind", w.Tool("app", "dotnet", "build", "App"));
+        Assert.Equal("fresh", w.RunApp());
+    }
 }

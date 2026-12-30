@@ -16,8 +16,32 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         Refresh(current, error);
         if (LevelFile.Nearest(current) == null && !File.Exists(LevelFile.GlobalPath))
             error.WriteLine($"da-monorepo: no {LevelFile.LocalFolder}/{LevelFile.FileName} from {current} up and no global one. Only projects below that have a file of their own are switched; run it in their folder to switch the whole chain");
-        return MsBuild.Pass(current, arguments, MsBuild.Environment(current));
+        var exit = MsBuild.Pass(current, arguments, MsBuild.Environment(current));
+        if (exit != 0) foreach (var hint in Hints(current)) error.WriteLine($"da-monorepo: {hint}");
+        return exit;
     }
+
+    /// <summary>What often stands behind a build that fails from source only: the checkout is old, or the .NET SDK is.</summary>
+    static IEnumerable<string> Hints(string directory)
+    {
+        IReadOnlyList<PoolPackage> pool;
+        try { pool = MsBuild.PoolAt(directory).Packages; }
+        catch (ToolException) { yield break; }
+        var checkouts = pool.Where(p => p.Keep.Length == 0 && File.Exists(p.Project)).Select(p => Git.Root(Path.GetDirectoryName(p.Project)!)).OfType<string>().Distinct().ToList();
+        // With many of them each hint would be noise, and take its time.
+        if (checkouts.Count is 0 or > 8) yield break;
+        var here = MsBuild.SdkVersion(directory);
+        foreach (var checkout in checkouts.Where(c => !Paths.Contains(c, directory)))
+        {
+            if (Old(checkout) is { } old) yield return $"{old}. A member that is missing may be there";
+            var theirs = MsBuild.SdkVersion(checkout);
+            if (int.TryParse(here.Split('.')[0], out var mine) && int.TryParse(theirs.Split('.')[0], out var needed) && needed > mine)
+                yield return $"{Path.GetFileName(checkout)} is built with the .NET SDK {here} of this folder, and by itself uses {theirs}. Errors in its code can come from that; start the build in the folder of the list to use a newer one";
+        }
+    }
+
+    static string? Old(string checkout) =>
+        Git.Behind(checkout) is var (commits, branch) ? $"{Path.GetFileName(checkout)} is {commits} commit{(commits == 1 ? "" : "s")} behind {branch}, as fetched last" : null;
 
     /// <summary>Reads the checkouts again whose solution or projects changed, in every list that counts for a folder.</summary>
     public static void Refresh(string directory, TextWriter output)
@@ -95,6 +119,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         Parallel.For(0, sources.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
         {
             if (!Path.Exists(sources[i])) return;
+            if (sources.Count > 3 && !Console.IsErrorRedirected) Console.Error.WriteLine($"reading {Path.GetFileName(sources[i])}");
             try { scans[i] = (SourceScan.Run(sources[i]) is var (projects, notes) ? projects : [], notes, null); }
             catch (ToolException e) { scans[i] = ([], [], e); }
         });
@@ -135,7 +160,14 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             var taken = source.Where(p => p.Keep == null).Select(p => p.IsAnalyzer ? $"{p.PackageId} (analyzer)" : p.PackageId).ToList();
             output.WriteLine($"  {source.Key.PadRight(width)}  {(taken.Count is > 0 and <= 5 ? string.Join(", ", taken) : $"{taken.Count} packages")} from source");
         }
-        foreach (var p in projects.Where(p => p.Keep != null)) notes.Add($"{p.PackageId} stays a package: {p.Keep}. da-monorepo use {p.PackageId} takes the project all the same");
+        // Of a whole folder nobody reads a line per package; status has them.
+        if (dropEmpty != null)
+        {
+            notes.RemoveAll(n => n.Contains(" is left out: ", StringComparison.Ordinal) && n.Contains(" makes ", StringComparison.Ordinal) || n.Contains(" adds files to its package ", StringComparison.Ordinal));
+            var kept = projects.Where(p => p.Keep != null).GroupBy(p => p.Source).Select(g => $"{g.Key} {g.Count()}").ToList();
+            if (kept.Count > 0) notes.Add($"stay packages, because a project cannot bring everything they have: {string.Join(", ", kept)}. da-monorepo status says why for each");
+        }
+        else foreach (var p in projects.Where(p => p.Keep != null)) notes.Add($"{p.PackageId} stays a package: {p.Keep}. da-monorepo use {p.PackageId} takes the project all the same");
         var outside = global ? [] : file.Sources.Where(s => !Paths.Contains(file.Level, s)).ToList();
         if (outside.Count > 0)
             notes.Add($"outside this folder: {string.Join(", ", outside.Select(s => Paths.Relative(file.Level, s)))}. Their own references follow this list with da-monorepo dotnet and in the solution that da-monorepo slnx writes; for any other plain dotnet build, write the list above all of them: --at <common folder>");
@@ -164,6 +196,8 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         var chosen = names.Select(n => Find(pool, n)).Distinct().ToList();
         file.Only(chosen);
         file.Save();
+        foreach (var old in MsBuild.PoolAt(Directory.Exists(file.Level) ? file.Level : current).Packages.Where(p => p.Keep.Length == 0).Select(p => Git.Root(Path.GetDirectoryName(p.Project)!)).OfType<string>().Distinct().Take(chosen.Count > 0 ? 20 : 0).Select(Old).OfType<string>())
+            output.WriteLine($"Note: {old}");
         output.WriteLine(chosen.Count > 0 ? $"From source under {file.Level}: only {string.Join(", ", chosen.Select(c => c.Name))}" : $"From source under {file.Level}: everything that is listed");
         return 0;
     }
@@ -175,7 +209,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     static (string Name, bool IsSource) Find(IReadOnlyList<PoolPackage> pool, string name) =>
         pool.FirstOrDefault(p => p.Id.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } package ? (package.Id, false)
         : pool.Select(p => p.Source).FirstOrDefault(s => s.Equals(name, StringComparison.OrdinalIgnoreCase) || s.EndsWith('/' + name, StringComparison.OrdinalIgnoreCase)) is { Length: > 0 } source ? (source, true)
-        : throw new ToolException($"no file lists a package or a source '{name}'. Sources: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
+        : throw new ToolException($"no list has a package or a repository '{name}'. Repositories: {string.Join(", ", pool.Select(p => p.Source).Distinct())}");
 
     public int Unskip(IReadOnlyList<string> names)
     {
