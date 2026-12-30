@@ -77,9 +77,9 @@ internal sealed class LevelFile : IDisposable
     {
         var directory = System.IO.Path.GetDirectoryName(held.Name)!;
         held.Dispose();
-        if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) is not ("lock" or ".gitignore"))) return;
         try
         {
+            if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) is not ("lock" or ".gitignore"))) return;
             File.Delete(held.Name);
             File.Delete(System.IO.Path.Combine(directory, ".gitignore"));
             System.IO.Directory.Delete(directory);
@@ -125,7 +125,7 @@ internal sealed class LevelFile : IDisposable
         {
             File.WriteAllText(fresh, _document.ToString().Replace("-&gt;", "->") + Environment.NewLine);
             // Windows refuses it while a build reads the old one.
-            Files.Retry(() => { File.Move(fresh, Path, true); return true; }, TimeSpan.FromSeconds(10));
+            Files.Retry(() => { File.Move(fresh, Path, true); return true; }, TimeSpan.FromSeconds(10), denied: OperatingSystem.IsWindows());
         }
         finally { File.Delete(fresh); }
     }

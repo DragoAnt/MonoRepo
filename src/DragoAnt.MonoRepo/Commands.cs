@@ -157,12 +157,12 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
             }
             if (problem != null)
             {
-                if (added?.Any(a => Paths.Same(a, source)) == true) throw problem;
+                if (problem is not UnreadException && added?.Any(a => Paths.Same(a, source)) == true) throw problem;
                 // One that was listed before must not stand in the way of the others.
                 if (problem is NoProjectException) notes.Add($"{problem.Message}; its packages are dropped. da-monorepo sync reads it again");
                 else
                 {
-                    var has = file.PackagesOf(source).Count > 0;
+                    var has = problem is not UnreadException && file.PackagesOf(source).Count > 0;
                     if (has) keep.Add(source);
                     problems.Add($"{Path.GetFileName(source)} cannot be read now, {(has ? "so its packages stay listed as they were" : "so it gives no package; da-monorepo sync reads it again")}. {problem.Message}");
                 }
@@ -218,8 +218,10 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
                 {
                     var (found, said, unread) = SourceScan.Run(some[i]);
                     // Half a checkout would drop the packages of the other half.
-                    var broken = unread.Where(u => found.Count == 0 || file.PackagesOf(some[i]).Any(p => Paths.Same(p.Project, u))).ToList();
-                    scans[i] = (found, said, broken.Count == 0 ? null : new ToolException(string.Join("; ", said.Where(n => broken.Any(b => n.StartsWith(Paths.Relative(some[i], b), StringComparison.Ordinal))).DefaultIfEmpty($"MSBuild could not read {string.Join(", ", broken)}"))));
+                    var broken = unread.Where(u => file.PackagesOf(some[i]).Any(p => Paths.Same(p.Project, u))).ToList();
+                    scans[i] = (found, said, broken.Count > 0 ? new ToolException(Why(broken)) : found.Count == 0 && unread.Count > 0 ? new UnreadException(Why(unread)) : null);
+
+                    string Why(IReadOnlyList<string> projects) => string.Join("; ", said.Where(n => projects.Any(p => n.StartsWith(Paths.Relative(some[i], p), StringComparison.Ordinal))).DefaultIfEmpty($"MSBuild could not read {string.Join(", ", projects)}"));
                 }
                 catch (ToolException e) { scans[i] = ([], [], e); }
                 // One checkout with something unforeseen must not stop the others.

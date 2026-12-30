@@ -95,6 +95,8 @@ public sealed class ReadAgainTests(Feed feed)
         Assert.Contains("Standard=\"netstandard2.0\"", list);
         Assert.Contains("Include=\"../lib\"", list);
         Assert.DoesNotContain("cannot be read", w.Tool(".", "dotnet", "--version"));
+        // By name it is a note too, and the other one is added.
+        Assert.Contains("lib cannot be read now, so it gives no package", w.Tool(".", "add", "lib", "core", "--at", "."));
         w.Write("lib/Acme.Lib/generated.props", "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
         Assert.Contains("Acme.Lib", w.Tool(".", "sync", "--at", "."));
     }
@@ -195,7 +197,7 @@ public sealed class ReadAgainTests(Feed feed)
         using var w = new Workspace(feed);
         Directory.CreateDirectory(w.At("lib/locked"));
         File.SetUnixFileMode(w.At("lib/locked"), UnixFileMode.None);
-        try { Assert.Contains("da-monorepo: Access to the path", w.ToolFails(1, ".", "add", "lib", "--at", ".")); }
+        try { Assert.Contains("Access to the path", w.ToolFails(1, ".", "add", "lib", "--at", ".")); }
         finally { File.SetUnixFileMode(w.At("lib/locked"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); }
     }
 }
