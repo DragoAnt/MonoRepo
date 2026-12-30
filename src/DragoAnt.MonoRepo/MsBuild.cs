@@ -87,7 +87,7 @@ internal static class MsBuild
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),
             Items(json, "DA_MonoRepoPackage").Select(i => new PoolPackage(
-                Text(i, "Identity"), Path.GetFullPath(Text(i, "Path")), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
+                Text(i, "Identity"), Text(i, "Path") is { Length: > 0 } path ? Path.GetFullPath(path) : throw new ToolException($"{Text(i, "DefiningProjectFullPath")}: {Text(i, "Identity")} has no Path, the project that makes the package"), Text(i, "Source"), Text(i, "Kind"), Text(i, "Keep"), Text(i, "DefiningProjectFullPath"))).ToList());
     }
 
     /// <summary>The packages a project takes from source in any of its target frameworks: with da-monorepo dotnet started in a folder, or, without one, with plain dotnet.</summary>

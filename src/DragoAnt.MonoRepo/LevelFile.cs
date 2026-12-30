@@ -97,7 +97,7 @@ internal sealed class LevelFile : IDisposable
                 var known = new LevelFile(path, Files.Retry(() => XDocument.Load(path), TimeSpan.FromSeconds(5)));
                 // To write it again would lose what this version does not know.
                 if (known.Root.Descendants("DA_MonoRepoRead").Select(e => (string?)e.Attribute("Format")).FirstOrDefault(f => f is not (null or "" or "1")) is { } format)
-                    throw new ToolException($"{path} was written by a newer da-monorepo (format {format}). Update this one: dotnet tool update --global DragoAnt.MonoRepo");
+                    throw new ToolException($"DAMR005: {path} was written by a newer da-monorepo (format {format}). Update this one: dotnet tool update --global DragoAnt.MonoRepo");
                 return known;
             }
             catch (System.Xml.XmlException e) { throw new ToolException($"{path} is not valid XML: {e.Message}"); }

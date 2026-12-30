@@ -19,6 +19,15 @@ public sealed class StableTests(Feed feed)
     }
 
     [Fact]
+    public void An_entry_by_hand_without_a_path_is_a_message()
+    {
+        using var w = new Workspace(feed);
+        w.Write(LevelFile.Of("."), "<Project><ItemGroup><DA_MonoRepoPackage Include=\"Acme.Core\" /></ItemGroup></Project>");
+        foreach (var arguments in new[] { new[] { "status" }, ["skip", "Acme.Core"] })
+            Assert.Contains("Acme.Core has no Path, the project that makes the package", w.ToolFails(1, ".", arguments));
+    }
+
+    [Fact]
     public void How_a_list_finds_the_one_above_is_written_again_with_each_change()
     {
         using var w = new Workspace(feed);

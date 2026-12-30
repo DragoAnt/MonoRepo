@@ -61,14 +61,14 @@ The list stays, the choice changes:
 ```sh
 cd /src
 da-monorepo only Common Orders --at .    # Monday
-da-monorepo only Shop --at .             # Tuesday: replaces Monday's choice
+da-monorepo only Billing --at .          # Tuesday: replaces Monday's choice
 da-monorepo status                       # what counts now, and what is listed but off
 ```
 
 ```mermaid
 flowchart TB
     L["the list: 43 repositories"] --> M["Monday<br/>only Common Orders"]
-    L --> T["Tuesday<br/>only Shop"]
+    L --> T["Tuesday<br/>only Billing"]
     M --> MS["Common and Orders from source<br/>41 as packages"]
     T --> TS["Shop from source<br/>42 as packages"]
 ```

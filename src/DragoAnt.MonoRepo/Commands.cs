@@ -118,8 +118,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
     public int Sync()
     {
         using var file = Existing();
-        Read(file);
-        return 0;
+        return Read(file).Count > 0 ? 1 : 0;
     }
 
     /// <summary>Asks the checkouts for their packages and writes the file. Returns what is wrong with those that could not be read; their packages stay as they were.</summary>
