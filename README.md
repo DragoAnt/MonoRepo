@@ -4,15 +4,13 @@
 [![NuGet](https://img.shields.io/nuget/v/DragoAnt.MonoRepo)](https://www.nuget.org/packages/DragoAnt.MonoRepo)
 [![License](https://img.shields.io/github/license/DragoAnt/MonoRepo)](https://github.com/DragoAnt/MonoRepo/blob/main/LICENSE)
 
-Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
+Your fix is in a library, the app that needs it in another repository. `da-monorepo` builds the app with the library's source instead of its NuGet package, and edits no csproj. For development only, and through an MSBuild hook that Microsoft does not document.
 
-<!-- nuget:skip -->
-![Three parts: the two commands, the build that says which packages it takes from source, and the error for a package made from such a build, with its fix](./docs/images/overview.png)
-<!-- /nuget:skip -->
+![Before: dotnet build takes Acme.Lib and Acme.Core as packages. After: da-monorepo dotnet build takes both from the source beside Shop, and no file of Shop has changed](https://raw.githubusercontent.com/DragoAnt/MonoRepo/main/docs/images/idea.svg)
 
 ## Give it to your AI agent
 
-An agent that fixes a library often cannot see whether the fix works where the package is used: that takes a publish. With this tool it builds and tests the consumer against the changed source in one command, in your checkouts or in worktrees of its own.
+An agent that fixes a library often cannot see whether the fix works where the package is used: that takes a new package, a version and a restore for every try. With this tool it builds and tests the consumer against the changed source in one command, in your checkouts or in worktrees of its own.
 
 1. Install the tool and its skill, in the open [Agent Skills](https://agentskills.io) format. For Claude Code:
 
@@ -27,7 +25,7 @@ An agent that fixes a library often cannot see whether the fix works where the p
 - **It leaves your machine alone.** `da-monorepo dotnet` needs no install and changes nothing outside the build.
 - **It can prove what it did.** The build prints each package that was taken from source; `status --json` and fixed exit codes are for programs.
 - **It proves the packages too.** `da-monorepo pack` packs what you changed, tests the consumer with exactly these files and prints the order to push them in.
-- **It cannot leak.** Nothing shows up in `git status`, and packing with local source is refused.
+- **It keeps local source out of your packages.** Nothing shows up in `git status`, and packing with local source is refused. [The limits](https://dragoant.github.io/MonoRepo/concepts/how-it-works/#limits)
 
 Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.github.io/MonoRepo/how-tos/give-it-to-an-agent/).
 
@@ -71,6 +69,15 @@ In an interactive terminal the same lines come as the warning `DAMR001`; that is
 
 [Nine cases from daily work](https://dragoant.github.io/MonoRepo/cases/), with folders and commands: a shared library and its services, other repositories for each task, a task folder with worktrees that sees only itself, several repositories in one solution, and how to turn it off.
 
+## When not to use it
+
+- **Library and app are in one repository**: a `ProjectReference` does it.
+- **You try a change once, in one app**: a package in a local folder works without a tool. It takes a new version, a pack and a restore for each try.
+- **You want the reference to change in the csproj, or to commit it**: [DNT](https://github.com/RicoSuter/DNT).
+- **CI and releases**: they use the published packages.
+
+[Compared with other tools](https://dragoant.github.io/MonoRepo/concepts/compare/)
+
 ## Choose how to switch it on
 
 | You want | Do |
@@ -102,7 +109,7 @@ A folder with a list gets one new folder, `.da-monorepo`, for the list, the seco
 - **Chains work.** A source project's own package references are switched too, as deep as the chain goes.
 - **Generators and analyzers too.** A source generator, an analyzer with its code fixer, their helper assemblies and their `build` files come from source, so you change one and see the result in the consumer.
 - **No list to maintain.** `add` asks MSBuild which packages a checkout makes; `da-monorepo sync` asks again.
-- **Nothing leaks out.** `packages.lock.json` is not touched, and `dotnet pack` refuses a project that is part of the switch. `da-monorepo pack` makes the packages without it.
+- **Your repository stays as it is.** `packages.lock.json` is not touched ([one exception](https://dragoant.github.io/MonoRepo/concepts/how-it-works/#limits)), and `dotnet pack` refuses a project that is part of the switch. `da-monorepo pack` makes the packages without it.
 - **Old projects keep working.** Where the source has no target framework for a project, that project keeps the package.
 - **It says what it cannot do.** A package with native or content files stays a package, and a package that comes only through another package is a warning with the command that switches it. [Codes](https://dragoant.github.io/MonoRepo/reference/codes/)
 - **One command to see it all.** `da-monorepo status` shows what is listed and what is wrong, `--json` adds the file behind each package, and exit codes are fixed.
@@ -128,7 +135,7 @@ You choose by the solution you open. `da-monorepo install` once per machine, the
 
 [Open an issue](https://github.com/DragoAnt/MonoRepo/issues), all three are welcome. If something is confusing, slow or just wrong, say it plainly: that is how it gets better. A small repository that shows the problem is worth more than a long description. Want to fix it yourself? Start with [CONTRIBUTING.md](https://github.com/DragoAnt/MonoRepo/blob/main/CONTRIBUTING.md).
 
-What it needs: [Requirements](#requirements).
+A security problem: [report it privately](https://github.com/DragoAnt/MonoRepo/security/advisories/new). What it needs: [Requirements](#requirements).
 
 ## License
 

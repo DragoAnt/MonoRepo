@@ -20,7 +20,8 @@
     <InternalsVisibleTo Include="DragoAnt.MonoRepo.Tests" />
     <None Remove="msbuild/**" />
     <Content Include="msbuild/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
-    <Content Include="../../skills/dragoant-monorepo/SKILL.md" Link="skill/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
+    <!-- For da-monorepo skill, and in the package where the tools look that copy the skills of packages into a project. -->
+    <Content Include="../../skills/dragoant-monorepo/SKILL.md" Link="skill/SKILL.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="true" PackagePath="skills/dragoant-monorepo/" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" role="img" aria-labelledby="t d">
+<title id="t">Packages become the source beside them, for one build</title>
+<desc id="d">Above: dotnet build. Shop gets Acme.Lib and Acme.Core as packages from nuget.org. Below: da-monorepo dotnet build. Shop uses the checkouts Lib and Core on this computer.</desc>
+<style>text{font-family:"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}.c{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:16px;font-weight:600}.n{font-size:17px;font-weight:600}.s{font-size:14px;fill:#59636e}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect width="880" height="300" rx="12" fill="#fff" stroke="#d1d9e0"/>
+<text class="c" x="28" y="38">dotnet build</text>
+<text class="c" x="28" y="178">da-monorepo dotnet build</text>
+<line x1="28" y1="150" x2="852" y2="150" stroke="#d1d9e0"/>
+<g fill="#f6f8fa" stroke="#59636e"><rect x="28" y="54" width="180" height="74" rx="8"/><rect x="350" y="54" width="180" height="74" rx="8" stroke-dasharray="6 5"/><rect x="672" y="54" width="180" height="74" rx="8" stroke-dasharray="6 5"/></g>
+<rect x="28" y="194" width="180" height="74" rx="8" fill="#f6f8fa" stroke="#59636e"/>
+<g fill="#dafbe1" stroke="#1a7f37" stroke-width="2"><rect x="350" y="194" width="180" height="74" rx="8"/><rect x="672" y="194" width="180" height="74" rx="8"/></g>
+<g stroke="#59636e" stroke-width="2" marker-end="url(#a)"><line x1="208" y1="91" x2="346" y2="91"/><line x1="530" y1="91" x2="668" y2="91"/><line x1="208" y1="231" x2="346" y2="231"/><line x1="530" y1="231" x2="668" y2="231"/></g>
+<g text-anchor="middle">
+<text class="n" x="118" y="87">Shop</text><text class="s" x="118" y="109">your app</text>
+<text class="n" x="440" y="87">Acme.Lib</text><text class="s" x="440" y="109">package 1.4.0</text>
+<text class="n" x="762" y="87">Acme.Core</text><text class="s" x="762" y="109">package 2.1.0</text>
+<text class="n" x="118" y="227">Shop</text><text class="s" x="118" y="249">no file changed</text>
+<text class="n" x="440" y="227">Acme.Lib</text><text class="s" x="440" y="249">source in ../Lib</text>
+<text class="n" x="762" y="227">Acme.Core</text><text class="s" x="762" y="249">source in ../Core</text>
+</g></svg>

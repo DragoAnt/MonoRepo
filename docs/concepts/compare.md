@@ -52,6 +52,7 @@ Taken from the issues of the tools above, open or closed, with what da-monorepo 
 
 ## Choose another one when
 
+- **you try a change once**: `dotnet pack` into a local folder that is a package source. No tool, but each try needs a new version, or a cleared cache, for every package of the chain.
 - **you want to see the change in the csproj**, or commit it: DNT.
 - **you work in Rider alone and switch one package now and then**: ReferenceSwitcher.
 - **you want tab completion**, and edited project files are fine: XRepo.
