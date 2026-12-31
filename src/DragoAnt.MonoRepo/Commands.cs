@@ -349,7 +349,7 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         if (paths is [var solution] && File.Exists(solution))
         {
             Refresh(Path.GetDirectoryName(solution)!, output);
-            (path, var added, var notes) = await IdeSolution.Write(solution, MsBuild.PoolAt(Path.GetDirectoryName(solution)!), all);
+            (path, var added, var notes) = await IdeSolution.Write(solution, all);
             output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added{(all ? ", with the whole solutions they are in" : "")}");
             foreach (var note in notes) output.WriteLine($"Note: {note}");
             NoList(Path.GetDirectoryName(solution)!);

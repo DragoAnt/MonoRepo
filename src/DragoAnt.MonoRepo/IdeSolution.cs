@@ -7,7 +7,7 @@ namespace DragoAnt.MonoRepo;
 internal static class IdeSolution
 {
     /// <summary>The solution with the source it needs. <paramref name="whole"/>: not only the needed projects, but the solutions of their checkouts, with folders, tests and files.</summary>
-    public static async Task<(string Path, int Added, IReadOnlyList<string> Notes)> Write(string solution, Pool pool, bool whole)
+    public static async Task<(string Path, int Added, IReadOnlyList<string> Notes)> Write(string solution, bool whole)
     {
         solution = Path.GetFullPath(solution);
         var directory = Path.GetDirectoryName(solution)!;
@@ -25,17 +25,16 @@ internal static class IdeSolution
             }
         var writer = new Writer(target, model);
         var before = writer.Projects.Count;
-        var sources = pool.Packages.Where(p => p.Keep.Length == 0 && File.Exists(p.Project)).ToList();
-        var attached = sources.Where(p => pool.Attached.Contains(p.Id, StringComparer.OrdinalIgnoreCase)).Select(p => p.Project).ToList();
+        var listed = MsBuild.PoolAt(directory).Packages;
+        // The references as the build has them: with the switch on, and with the list that counts for each project.
+        var build = MsBuild.Environment(directory);
         var taken = new List<string>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // An IDE builds only what is in the solution: the source of the packages that its projects use, and what that source references itself.
-        for (var (next, first) = (writer.Projects.Where(IsProject).ToList(), true); next.Count > 0; first = false)
+        for (var next = writer.Projects.Where(p => IsProject(p) && File.Exists(p)).ToList(); next.Count > 0;)
         {
             visited.UnionWith(next);
-            var needed = References(next, writer.Notes)
-                .Select(r => r.Kind == "Project" ? Path.GetFullPath(r.Name) : r.Kind == "Package" ? sources.FirstOrDefault(p => p.Id.Equals(r.Name, StringComparison.OrdinalIgnoreCase))?.Project : null)
-                .OfType<string>().Concat(first ? attached : []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var needed = References(next, build, writer.Notes).Where(r => r.Kind == "Project").Select(r => Path.GetFullPath(r.Name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var start = writer.Projects.Count;
             foreach (var project in needed)
             {
@@ -45,9 +44,9 @@ internal static class IdeSolution
                     writer.Add(project, null, "");
                     continue;
                 }
-                var checkout = Git.Root(Path.GetDirectoryName(project)!) ?? Path.GetDirectoryName(project)!;
-                var source = sources.FirstOrDefault(p => Paths.Same(p.Project, project))?.Source is { Length: > 0 } own ? own
-                    : sources.FirstOrDefault(p => p.Source.Length > 0 && Paths.Contains(checkout, p.Project))?.Source ?? "other";
+                var checkout = Checkout(project);
+                var source = listed.FirstOrDefault(p => p.Source.Length > 0 && Paths.Same(p.Project, project))?.Source
+                    ?? listed.FirstOrDefault(p => p.Source.Length > 0 && Paths.Contains(checkout, p.Project))?.Source ?? Path.GetFileName(checkout);
                 var folder = $"/{LevelFile.LocalFolder}/{source}/";
                 if (whole && !Paths.Contains(checkout, solution) && !taken.Any(t => Paths.Same(t, checkout)))
                 {
@@ -58,20 +57,28 @@ internal static class IdeSolution
             }
             next = needed.Concat(writer.Projects.Skip(start)).Where(p => IsProject(p) && File.Exists(p) && !visited.Contains(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
-        if (sources.Count > 0 && writer.Projects.Count == before) writer.Notes.Add("the solution uses none of the listed packages directly. One that comes only through another package stays a package; da-monorepo status <project> says more");
+        if (writer.Projects.Count == before && listed.Count > 0) writer.Notes.Add("the solution uses none of the listed packages directly. One that comes only through another package stays a package; da-monorepo status <project> says more");
         Git.HiddenFolder(Path.GetDirectoryName(target)!);
         await SolutionSerializers.SlnXml.SaveAsync(target, model, CancellationToken.None);
         return (target, writer.Projects.Count - before, writer.Notes.Distinct().ToList());
     }
 
-    /// <summary>What projects reference. One that MSBuild cannot read is left out, with a note: the solution is for the others too.</summary>
-    static IReadOnlyList<(string Of, string Kind, string Name)> References(IReadOnlyList<string> projects, List<string> notes)
+    /// <summary>The folder with .git above a project, by the path the project has here: git itself would follow a symbolic link.</summary>
+    static string Checkout(string project)
     {
-        try { return MsBuild.References(projects); }
+        for (var at = Path.GetDirectoryName(project); at != null; at = Path.GetDirectoryName(at))
+            if (Path.Exists(Path.Combine(at, ".git"))) return at;
+        return Path.GetDirectoryName(project)!;
+    }
+
+    /// <summary>What projects reference. One that MSBuild cannot read is left out, with a note: the solution is for the others too.</summary>
+    static IReadOnlyList<(string Of, string Kind, string Name)> References(IReadOnlyList<string> projects, (string Name, string? Value)[] build, List<string> notes)
+    {
+        try { return MsBuild.References(projects, true, build); }
         catch (ToolException) when (projects.Count > 1)
         {
             var half = projects.Count / 2;
-            return [.. References(projects.Take(half).ToList(), notes), .. References(projects.Skip(half).ToList(), notes)];
+            return [.. References(projects.Take(half).ToList(), build, notes), .. References(projects.Skip(half).ToList(), build, notes)];
         }
         catch (ToolException)
         {
@@ -144,7 +151,7 @@ internal static class IdeSolution
             Projects.Add(project);
             // .csproj and its kind need no type; the extension of another one may not say it.
             try { model.AddProject(FromTarget(project), IsProject(project) || string.IsNullOrEmpty(type) ? null : type, FreeFolder(model, folder, project)); }
-            catch (SolutionException e) { Notes.Add($"{project} is left out: {e.Message}"); }
+            catch (Exception e) when (e is SolutionException or ArgumentException) { Notes.Add($"{project} is left out: {e.Message}"); }
         }
 
         string FromTarget(string path) => Paths.Relative(Path.GetDirectoryName(target)!, path);

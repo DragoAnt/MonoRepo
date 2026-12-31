@@ -86,7 +86,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     List<(string Id, string Version)> Unproved(IReadOnlyList<string> projects, List<PoolPackage> chain)
     {
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var assets in MsBuild.References(projects, Environment(Path.Combine(_cache, "versions.props"))).Where(r => r.Kind == "Assets").Select(r => r.Name).Distinct().Where(File.Exists))
+        foreach (var assets in MsBuild.References(projects, false, Environment(Path.Combine(_cache, "versions.props"))).Where(r => r.Kind == "Assets").Select(r => r.Name).Distinct().Where(File.Exists))
         {
             using var json = JsonDocument.Parse(File.ReadAllText(assets));
             foreach (var library in json.RootElement.GetProperty("libraries").EnumerateObject().Where(l => l.Value.GetProperty("type").GetString() == "package")) taken.Add(library.Name);
@@ -168,7 +168,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
     void Prepare(string? folder)
     {
         var own = Path.Combine(Local, "packages");
-        if (folder == null)
+        if (folder == null || Paths.Same(Path.GetFullPath(folder, current), own))
         {
             Directory.CreateDirectory(_folder = own);
             var last = Directory.GetFiles(own, "*.*nupkg");
@@ -271,7 +271,7 @@ internal sealed class Pack(string current, TextWriter output, IReadOnlyList<stri
         output.Flush();
         if (MsBuild.Pass(directory, ["build", consumer, "--nologo", "-v:quiet", "-tl:off", "-p:DA_MonoRepoEnabled=false"], environment) is var built and not 0) return ($"the build of {name}", built);
         var projects = await IdeSolution.Projects(consumer);
-        if (!MsBuild.References(projects, environment).Any(r => r.Kind == "Test"))
+        if (!MsBuild.References(projects, false, environment).Any(r => r.Kind == "Test"))
         {
             output.WriteLine($"{name} has no test project; it was only built");
             return (name, 0);

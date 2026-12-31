@@ -109,6 +109,51 @@ public sealed class SolutionTests(Feed feed)
     }
 
     [Fact]
+    public void A_reference_that_a_property_of_the_list_switches_on_is_in_the_solution()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Write("lib/Extra/Extra.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup></Project>");
+        w.Write("lib/Acme.Lib/Acme.Lib.csproj", w.Read("lib/Acme.Lib/Acme.Lib.csproj").Replace("</Project>", "<ItemGroup Condition=\"'$(UseExtra)'=='true'\"><ProjectReference Include=\"../Extra/Extra.csproj\" /></ItemGroup></Project>"));
+        w.Tool("app", "add", "../core", "../lib", "--at", ".");
+        Assert.Contains("2 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        var list = LevelFile.Of("app");
+        w.Write(list, w.Read(list).Replace("</Project>", "<PropertyGroup Condition=\"'$(DA_MonoRepoEnabled)'=='true'\"><UseExtra>true</UseExtra></PropertyGroup></Project>"));
+        Assert.Contains("3 source projects added", w.Tool("app", "slnx", "App.slnx"));
+    }
+
+    [Fact]
+    public void Each_project_follows_its_own_list_in_the_solution_as_in_the_build()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"Gone/Gone.csproj\" /></Solution>");
+        // The list above has Lib only; Lib itself takes Core from source.
+        w.Tool(".", "add", "lib", "--at", ".");
+        w.Tool("lib", "add", "../core", "--at", ".");
+        Assert.Contains("2 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        Assert.Contains("Acme.Core.csproj", w.Read("app/.da-monorepo/App.da-monorepo.slnx"));
+    }
+
+    [Fact]
+    public void An_attached_package_and_a_project_of_an_unknown_kind()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp();
+        w.Write("core/Acme.Setup/Acme.Setup.wixproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        w.Write("core/Acme.Core/Acme.Core.csproj", w.Read("core/Acme.Core/Acme.Core.csproj").Replace("</Project>", "<ItemGroup><ProjectReference Include=\"../Acme.Setup/Acme.Setup.wixproj\" /></ItemGroup></Project>"));
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /></Solution>");
+        w.Tool("app", "add", "../core/Acme.Core/Acme.Core.csproj", "--at", ".");
+        Assert.Contains("0 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        w.Tool("app", "attach", "Acme.Core", "--to", "Other", "--at", ".");
+        Assert.Contains("0 source projects added", w.Tool("app", "slnx", "App.slnx"));
+        w.Tool("app", "attach", "Acme.Core", "--to", "App", "--at", ".");
+        w.Tool("app", "slnx", "App.slnx");
+        Assert.Contains("Acme.Core.csproj", w.Read("app/.da-monorepo/App.da-monorepo.slnx"));
+    }
+
+    [Fact]
     public void A_property_of_the_user_in_the_list_counts_in_the_solution_for_an_ide()
     {
         using var w = new Workspace(feed);
