@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+**After the update run `da-monorepo install` again** if you use an IDE or plain `dotnet` commands: the installed switch is a copy.
+
 - `slnx <solution>` has two modes. Without an option it adds only what the solution needs: the source of the packages its projects use, and everything that source references, also projects that make no package. With `--all` it adds the whole solutions of these repositories, with their folders, tests and files.
 - An IDE builds only what is in the solution, and stopped with `CS0006` when a source project referenced one that makes no package. `slnx <solution>` adds such projects now.
 - Your own properties in the list, with the condition `'$(DA_MonoRepoEnabled)'=='true'`, count in the solution that `slnx` writes too.
