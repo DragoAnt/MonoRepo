@@ -39,6 +39,10 @@ public sealed class PathTests(Feed feed)
         using var w = new Workspace(feed);
         w.Git("core", "init", "-q");
         w.Set("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1");
+        // A build server trusts every folder in its own git settings.
+        w.Write("git.config", "");
+        w.Set("GIT_CONFIG_GLOBAL", w.At("git.config"));
+        w.Set("GIT_CONFIG_NOSYSTEM", "1");
         Assert.Contains("safe.directory", w.ToolFails(1, ".", "add", "core", "--at", "."));
         Assert.Contains("safe.directory", w.ToolFails(1, "core", "add", "../lib"));
         Assert.False(Directory.Exists(w.At("core/.da-monorepo")));
