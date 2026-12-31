@@ -87,6 +87,14 @@ public sealed class SolutionTests(Feed feed)
         w.Tool("app", "dotnet", "build", ".da-monorepo/App.da-monorepo.slnx");
         Assert.Equal("lib-source+core-source", w.RunApp());
         Assert.Contains("takes one solution file", w.ToolFails(1, "app", "slnx", "../core", "--all"));
+
+        // Every project that is needed is in the solution already; its repository is taken all the same.
+        w.Write("app/App.slnx", "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"../core/Acme.Core/Acme.Core.csproj\" /><Project Path=\"../lib/Acme.Lib/Acme.Lib.csproj\" /></Solution>");
+        var said = w.Tool("app", "slnx", "App.slnx");
+        Assert.Contains("0 source projects added", said);
+        Assert.DoesNotContain("uses none of the listed packages", said);
+        Assert.Contains("3 source projects added, with the whole solutions they are in", w.Tool("app", "slnx", "App.slnx", "--all"));
+        Assert.Contains("Acme.Core.Tests", w.Read("app/.da-monorepo/App.da-monorepo.slnx"));
     }
 
     [Fact]

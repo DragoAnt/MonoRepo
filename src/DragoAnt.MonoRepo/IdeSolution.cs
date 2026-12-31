@@ -24,7 +24,6 @@ internal static class IdeSolution
                 each.AddFile(Moved(file));
             }
         var writer = new Writer(target, model);
-        var before = writer.Projects.Count;
         var listed = MsBuild.PoolAt(directory).Packages;
         // The references as the build has them: with the switch on, and with the list that counts for each project.
         var build = MsBuild.Environment(directory);
@@ -38,7 +37,7 @@ internal static class IdeSolution
             var start = writer.Projects.Count;
             foreach (var project in needed)
             {
-                if (writer.Has(project)) continue;
+                if (writer.Has(project) && !whole) continue;
                 if (!File.Exists(project))
                 {
                     writer.Add(project, null, "");
@@ -57,10 +56,10 @@ internal static class IdeSolution
             }
             next = needed.Concat(writer.Projects.Skip(start)).Where(p => IsProject(p) && File.Exists(p) && !visited.Contains(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
-        if (writer.Projects.Count == before && listed.Count > 0) writer.Notes.Add("the solution uses none of the listed packages directly. One that comes only through another package stays a package; da-monorepo status <project> says more");
+        if (listed.Count > 0 && !listed.Any(p => visited.Contains(p.Project))) writer.Notes.Add("the solution uses none of the listed packages directly. One that comes only through another package stays a package; da-monorepo status <project> says more");
         Git.HiddenFolder(Path.GetDirectoryName(target)!);
         await SolutionSerializers.SlnXml.SaveAsync(target, model, CancellationToken.None);
-        return (target, writer.Projects.Count - before, writer.Notes.Distinct().ToList());
+        return (target, writer.Added, writer.Notes.Distinct().ToList());
     }
 
     /// <summary>The folder with .git above a project, by the path the project has here: git itself would follow a symbolic link.</summary>
@@ -113,6 +112,8 @@ internal static class IdeSolution
         /// <summary>Two solutions can hold one project; it stays where it came first.</summary>
         public List<string> Projects { get; } = model.SolutionProjects.Select(p => Path.GetFullPath(p.FilePath, Path.GetDirectoryName(target)!)).ToList();
 
+        public int Added { get; private set; }
+
         public bool Has(string project) => Projects.Any(p => Paths.Same(p, project));
 
         /// <summary>The solution of a checkout, below a folder; without one, its projects.</summary>
@@ -150,7 +151,7 @@ internal static class IdeSolution
             if (Has(project)) return;
             Projects.Add(project);
             // .csproj and its kind need no type; the extension of another one may not say it.
-            try { model.AddProject(FromTarget(project), IsProject(project) || string.IsNullOrEmpty(type) ? null : type, FreeFolder(model, folder, project)); }
+            try { model.AddProject(FromTarget(project), IsProject(project) || string.IsNullOrEmpty(type) ? null : type, FreeFolder(model, folder, project)); Added++; }
             catch (Exception e) when (e is SolutionException or ArgumentException) { Notes.Add($"{project} is left out: {e.Message}"); }
         }
 

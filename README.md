@@ -1,10 +1,10 @@
 # DragoAnt.MonoRepo
 
-Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
-
 [![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/MonoRepo/ci.yml?branch=main)](https://github.com/DragoAnt/MonoRepo/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/DragoAnt.MonoRepo)](https://www.nuget.org/packages/DragoAnt.MonoRepo)
 [![License](https://img.shields.io/github/license/DragoAnt/MonoRepo)](https://github.com/DragoAnt/MonoRepo/blob/main/LICENSE)
+
+Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
 
 ## Give it to your AI agent
 

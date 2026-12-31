@@ -78,12 +78,18 @@ internal static class Git
                 held.Dispose();
                 throw new IOException($"{ignore} was deleted meanwhile");
             }
-            if (held.Length == 0)
+            if (held.Length > 0) return held;
+            try
             {
                 held.Write(System.Text.Encoding.UTF8.GetBytes(Ignored));
                 held.Flush();
+                return held;
             }
-            return held;
+            catch
+            {
+                held.Dispose();
+                throw;
+            }
         },
         limit, waiting);
 
