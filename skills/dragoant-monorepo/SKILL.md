@@ -9,7 +9,7 @@ description: Build and debug .NET repositories against each other's source with 
 
 ## Before you start
 
-1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo`.
+1. `da-monorepo --version`. Missing: `dotnet tool install --global DragoAnt.MonoRepo`. It needs the .NET 10 SDK or later and SDK-style projects.
 2. `da-monorepo status --json` in the repository. `packages` lists what is switched already and by which `file`; `problems` must be empty. A package with a `keep` stays a package, and `keep` says why. When a list above the repository, or the global one, has the library already, add nothing: build.
 
 ## Do it
@@ -67,7 +67,7 @@ Never change the branch of the user's checkout to test something: add a worktree
 | Situation | Do |
 | --- | --- |
 | **build, test, run**, also of a solution | nothing. `da-monorepo dotnet build <name>.slnx` builds source projects that are not in it |
-| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `.da-monorepo/<name>.da-monorepo.slnx`. With `install`, that solution is built from source and the original one from packages |
+| the **user** wants the source projects in the IDE's tree | only when asked: `da-monorepo slnx <name>.slnx` writes `.da-monorepo/<name>.da-monorepo.slnx`. It has the source projects that are needed; `--all` takes the whole solutions they are in, with folders and tests. With `install`, that solution is built from source and the original one from packages |
 | the user wants several repositories in one window, with their folders and tests | `da-monorepo slnx --all --at .`, or `slnx <checkout>... --at .`: one solution in `.da-monorepo` of that folder. After an `only`, `--all` leaves out the checkouts of which no package is chosen; name them when the user wants them too |
 
 Do not add source projects to the repository's own solution, and do not build the `.da-monorepo.slnx` yourself: it can be out of date.

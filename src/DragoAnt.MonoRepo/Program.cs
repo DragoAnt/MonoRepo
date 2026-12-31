@@ -20,7 +20,7 @@ usage: da-monorepo add | remove <checkout>... [--at <dir> | --global]
        da-monorepo pack [<consumer>...] [-o <dir>]
                         [--version <checkout or package>=<version>]...
        da-monorepo install | uninstall
-       da-monorepo slnx <solution>
+       da-monorepo slnx <solution> [--all]
        da-monorepo slnx <checkout>... | --all [--at <dir>]
        da-monorepo skill
        da-monorepo --version
@@ -74,11 +74,12 @@ See:
   status   shows what is listed, by which file, and what is wrong. With a
            project: what that project uses.
   slnx     for an IDE: writes .da-monorepo/<name>.da-monorepo.slnx, the solution
-           plus the source projects. With install, that one is built from
-           source, and the original one from packages. With checkouts, or
-           --all of a folder: one solution for all of them, each with its own
-           folders and tests, in .da-monorepo of the folder. After an only,
-           --all leaves out the checkouts of which no package is chosen.
+           plus the source projects it needs, or with --all the whole solutions
+           these are in, with folders and tests. With install, that one is built
+           from source, and the original one from packages. With checkouts, or
+           --all without a solution: one for all checkouts of the folder, each
+           with its own folders and tests, in .da-monorepo of the folder. After
+           an only, --all leaves out checkouts of which no package is chosen.
   skill    prints the instructions for an AI agent.
 
 Everything local is in one folder, .da-monorepo, which hides itself from git.
@@ -148,7 +149,7 @@ Docs: https://dragoant.github.io/MonoRepo/
             "clear" => ("--at --undo", 0, 0),
             "attach" or "detach" => ($"{level} --to", 1, 1),
             "status" => ("--json", 0, 1),
-            "slnx" => ("--all --at", args.Contains("--all") ? 0 : 1, args.Contains("--all") ? 0 : int.MaxValue),
+            "slnx" => ("--all --at", args.Contains("--all") ? 0 : 1, args.Contains("--all") ? 1 : int.MaxValue),
             "pack" => ("-o --output --version", 0, int.MaxValue),
             "install" or "uninstall" or "skill" => ("", 0, 0),
             _ => null,

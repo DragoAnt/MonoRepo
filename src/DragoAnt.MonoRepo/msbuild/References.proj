@@ -5,7 +5,7 @@
       <Output TaskParameter="Lines" ItemName="ScanLine" />
     </ReadLinesFromFile>
     <MSBuild Projects="@(ScanLine->'%(FullPath)')" Targets="DA_MonoRepoReferences" BuildInParallel="true"
-             Properties="DA_MonoRepoEnabled=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)References.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)References.targets">
+             Properties="DA_MonoRepoEnabled=$(ScanSwitched);CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)References.targets;CustomAfterMicrosoftCommonCrossTargetingTargets=$(MSBuildThisFileDirectory)References.targets">
       <Output TaskParameter="TargetOutputs" ItemName="Reference" />
     </MSBuild>
     <WriteLinesToFile File="$(ScanOut)" Lines="@(Reference->'%(Of)|%(As)|%(Identity)')" Overwrite="true" />

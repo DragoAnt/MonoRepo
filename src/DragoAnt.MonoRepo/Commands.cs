@@ -346,13 +346,15 @@ internal sealed class Commands(string current, TextWriter output, bool global, s
         var paths = names.Select(n => Path.GetFullPath(n, current)).ToList();
         if (paths.FirstOrDefault(p => !Path.Exists(p)) is { } missing) throw new ToolException($"{missing} does not exist");
         string path;
-        if (!all && paths is [var solution] && File.Exists(solution))
+        if (paths is [var solution] && File.Exists(solution))
         {
             Refresh(Path.GetDirectoryName(solution)!, output);
-            (path, var added) = await IdeSolution.Write(solution, MsBuild.PoolAt(Path.GetDirectoryName(solution)!).Packages);
-            output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added");
+            (path, var added, var notes) = await IdeSolution.Write(solution, all);
+            output.WriteLine($"{path}: {added} source project{(added == 1 ? "" : "s")} added{(all ? ", with the whole solutions they are in" : "")}");
+            foreach (var note in notes) output.WriteLine($"Note: {note}");
             NoList(Path.GetDirectoryName(solution)!);
         }
+        else if (all && paths.Count > 0) throw new ToolException("slnx --all takes one solution file, or no name for every checkout of a folder");
         else
         {
             var level = Path.GetFullPath(at ?? ".", current);

@@ -1,10 +1,14 @@
 # DragoAnt.MonoRepo
 
-Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
-
 [![CI](https://img.shields.io/github/actions/workflow/status/DragoAnt/MonoRepo/ci.yml?branch=main)](https://github.com/DragoAnt/MonoRepo/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/DragoAnt.MonoRepo)](https://www.nuget.org/packages/DragoAnt.MonoRepo)
 [![License](https://img.shields.io/github/license/DragoAnt/MonoRepo)](https://github.com/DragoAnt/MonoRepo/blob/main/LICENSE)
+
+Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
+
+<!-- nuget:skip -->
+![Three parts: the two commands, the build that says which packages it takes from source, and the error for a package made from such a build, with its fix](./docs/images/overview.png)
+<!-- /nuget:skip -->
 
 ## Give it to your AI agent
 
@@ -26,6 +30,19 @@ An agent that fixes a library often cannot see whether the fix works where the p
 - **It cannot leak.** Nothing shows up in `git status`, and packing with local source is refused.
 
 Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.github.io/MonoRepo/how-tos/give-it-to-an-agent/).
+
+## Requirements
+
+| What | Needed |
+| --- | --- |
+| .NET SDK | 10 or later. A repository whose `global.json` asks for an older one is not tested |
+| System | Windows, Linux or macOS |
+| Projects | SDK-style, with `PackageReference`, also from central package management. Any target framework that the SDK builds, .NET Framework on Windows too |
+| Source | a checkout of each library on the same machine, side by side or anywhere else |
+| git | for `add --all` and for the names of repositories; a folder without git can be listed by its path |
+| IDE, only if you want one | Visual Studio 2022 17.14 or later, or Rider, and once `da-monorepo install` |
+
+It needs no administrator rights, no change in a repository and no account.
 
 ## Use it
 
@@ -92,7 +109,7 @@ A folder with a list gets one new folder, `.da-monorepo`, for the list, the seco
 
 ## An IDE
 
-You choose by the solution you open. `da-monorepo install` once per machine, then `da-monorepo slnx Shop.slnx` writes a second file, `.da-monorepo/Shop.da-monorepo.slnx`, with the source projects in the tree. Opened in Visual Studio or Rider it takes the source; `Shop.slnx` stays as it is and takes the packages. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
+You choose by the solution you open. `da-monorepo install` once per machine, then `da-monorepo slnx Shop.slnx` writes a second file, `.da-monorepo/Shop.da-monorepo.slnx`, with the source projects it needs in the tree, or with `--all` the whole solutions of their repositories, with folders and tests. Opened in Visual Studio or Rider it takes the source; `Shop.slnx` stays as it is and takes the packages. [Use an IDE](https://dragoant.github.io/MonoRepo/how-tos/use-an-ide/)
 
 ## Documentation
 
@@ -111,7 +128,7 @@ You choose by the solution you open. `da-monorepo install` once per machine, the
 
 [Open an issue](https://github.com/DragoAnt/MonoRepo/issues), all three are welcome. If something is confusing, slow or just wrong, say it plainly: that is how it gets better. A small repository that shows the problem is worth more than a long description. Want to fix it yourself? Start with [CONTRIBUTING.md](https://github.com/DragoAnt/MonoRepo/blob/main/CONTRIBUTING.md).
 
-It needs the .NET 10 runtime or later and SDK-style projects.
+What it needs: [Requirements](#requirements).
 
 ## License
 

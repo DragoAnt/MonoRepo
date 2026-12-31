@@ -52,8 +52,10 @@ internal static class Git
     {
         Directory.CreateDirectory(directory);
         var ignore = Path.Combine(directory, ".gitignore");
-        if (!File.Exists(ignore)) File.WriteAllText(ignore, "# Local files of da-monorepo\n*\n");
+        if (!File.Exists(ignore)) File.WriteAllText(ignore, Ignored);
     }
+
+    const string Ignored = "# Local files of da-monorepo\n*\n";
 
     /// <summary>
     /// Hides a folder and holds it until the result is disposed; another command that wants to hold it waits.
@@ -61,9 +63,33 @@ internal static class Git
     /// </summary>
     public static FileStream Hold(string directory, TimeSpan limit, Action waiting) => Files.Retry(() =>
         {
-            HiddenFolder(directory);
-            // Git reads it meanwhile. Elsewhere than on Windows only None keeps another one out, and git does not ask.
-            return new FileStream(Path.Combine(directory, ".gitignore"), FileMode.Open, FileAccess.ReadWrite, OperatingSystem.IsWindows() ? FileShare.Read : FileShare.None);
+            var ignore = Path.Combine(directory, ".gitignore");
+            FileStream held;
+            try
+            {
+                HiddenFolder(directory);
+                // Git reads it meanwhile. Elsewhere than on Windows only None keeps another one out, and git does not ask.
+                held = new FileStream(ignore, FileMode.Open, FileAccess.ReadWrite, OperatingSystem.IsWindows() ? FileShare.Read : FileShare.None);
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { throw new IOException($"{ignore} was deleted meanwhile", e); }
+            // A command that failed can delete it, and one that is stopped can leave it empty.
+            if (!File.Exists(ignore))
+            {
+                held.Dispose();
+                throw new IOException($"{ignore} was deleted meanwhile");
+            }
+            if (held.Length > 0) return held;
+            try
+            {
+                held.Write(System.Text.Encoding.UTF8.GetBytes(Ignored));
+                held.Flush();
+                return held;
+            }
+            catch
+            {
+                held.Dispose();
+                throw;
+            }
         },
         limit, waiting);
 

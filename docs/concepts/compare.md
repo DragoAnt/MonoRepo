@@ -12,11 +12,11 @@ flowchart TD
     B --> B2["da-monorepo:<br/>MSBuild's per-user folder, or one command"]
 ```
 
-Compared on **29 December 2026** with da-monorepo 0.1.0, from each project's page and source. Something is wrong or out of date? [Tell us](https://github.com/DragoAnt/MonoRepo/issues), and we correct it.
+Compared on **29 December 2026** with da-monorepo 0.2.0, from each project's page and source. Something is wrong or out of date? [Tell us](https://github.com/DragoAnt/MonoRepo/issues), and we correct it.
 
 | Tool | Version, date | How it switches | Your files change | A chain of packages | Per folder or worktree | IDE | Agent skill | License |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **da-monorepo** | 0.1.0 | in memory, while MSBuild loads a project | no | yes | yes | any | yes | MIT |
+| **da-monorepo** | 0.2.0 | in memory, while MSBuild loads a project | no | yes | yes | any | yes | MIT |
 | [Monorepo.Tool](https://github.com/awesome-net-dev/synthetic-monorepo) | 3.0.0, Apr 2026 | in memory, from `Directory.Build` files in a common parent folder; a repository with its own `Directory.Build.targets` is not reached | no | yes | no | any | no | MIT |
 | [DNT](https://github.com/RicoSuter/DNT) | 3.1.4, Apr 2026 | rewrites references and the solution, and back | csproj, solution | what the solution holds | per solution | any | no | MIT |
 | [dotnet-references](https://github.com/benmccallum/dotnet-references) | 2.1.1, Mar 2025 | rewrites references | csproj | what the folder holds | per folder | any | no | MIT |

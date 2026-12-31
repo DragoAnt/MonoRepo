@@ -122,6 +122,27 @@ public sealed class ReadAgainTests(Feed feed)
     }
 
     [Fact]
+    public void A_global_list_in_a_folder_of_the_user_leaves_that_folder_alone()
+    {
+        using var w = new Workspace(feed);
+        w.Set("DA_MonoRepoGlobalFile", w.At("dotfiles/MonoRepo.props"));
+        w.Write("dotfiles/lock", "");
+        w.Tool(".", "add", "core", "--global");
+        Assert.Equal(["MonoRepo.props", "MonoRepo.props.lock", "lock"], Directory.GetFiles(w.At("dotfiles")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void An_empty_gitignore_of_a_stopped_command_hides_the_folder_again_and_a_lock_with_content_stays()
+    {
+        using var w = new Workspace(feed);
+        w.Write(".da-monorepo/.gitignore", "");
+        w.Write(".da-monorepo/lock", "mine");
+        w.Tool(".", "add", "core", "--at", ".");
+        Assert.Contains("*", w.Read(".da-monorepo/.gitignore"));
+        Assert.Equal("mine", w.Read(".da-monorepo/lock"));
+    }
+
+    [Fact]
     public void A_change_leaves_no_lock_file_and_git_sees_nothing_meanwhile()
     {
         using var w = new Workspace(feed);

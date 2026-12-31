@@ -159,7 +159,13 @@ flowchart LR
     B[".da-monorepo/Api.da-monorepo.slnx"] -->|open| S["source: set a breakpoint in Common"]
 ```
 
-You choose by the solution you open. More: [Use an IDE](./how-tos/use-an-ide.md).
+You choose by the solution you open. It has only the source projects that `Api` needs. To work on `Common` as well, with its folders and tests, write it with everything:
+
+```sh
+da-monorepo slnx Api.slnx --all
+```
+
+More: [Use an IDE](./how-tos/use-an-ide.md#only-what-is-needed-or-everything).
 
 ## 7. A new project
 

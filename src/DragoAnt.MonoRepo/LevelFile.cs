@@ -47,10 +47,17 @@ internal sealed class LevelFile : IDisposable
         path = System.IO.Path.GetFullPath(path);
         // Beside the list: whoever can change that one can lock it, whatever its folder for temporary files is.
         var directory = System.IO.Path.GetDirectoryName(path)!;
-        var held = Git.Hold(directory, TimeSpan.FromMinutes(10), () => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it"));
+        void Waiting() => Console.Error.WriteLine($"da-monorepo: another one changes {path}; waiting for it");
+        // DA_MonoRepoGlobalFile can name a file in a folder of the user, which is not ours to hide or to clean.
+        var held = IsLocal(directory) ? Git.Hold(directory, TimeSpan.FromMinutes(10), Waiting) : Files.Retry(() =>
+            {
+                System.IO.Directory.CreateDirectory(directory);
+                return new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            },
+            TimeSpan.FromMinutes(10), Waiting);
         try
         {
-            Files.DeleteLeftover(System.IO.Path.Combine(directory, "lock"));
+            if (IsLocal(directory)) Files.DeleteLeftover(System.IO.Path.Combine(directory, "lock"));
             var file = Open(path);
             file._lock = held;
             return file;
@@ -67,14 +74,18 @@ internal sealed class LevelFile : IDisposable
         if (_lock != null) Release(_lock);
     }
 
+    static bool IsLocal(string directory) => System.IO.Path.GetFileName(directory).Equals(LocalFolder, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A command that failed before it wrote a list leaves no folder behind.</summary>
     static void Release(FileStream held)
     {
+        using var last = held;
         var directory = System.IO.Path.GetDirectoryName(held.Name)!;
-        held.Dispose();
         try
         {
-            if (System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) != ".gitignore")) return;
+            if (!IsLocal(directory) || System.IO.Directory.EnumerateFileSystemEntries(directory).Any(f => System.IO.Path.GetFileName(f) != ".gitignore")) return;
+            // Windows deletes no file that is held. Elsewhere it goes first, so that who gets it next sees that it is gone.
+            if (OperatingSystem.IsWindows()) held.Dispose();
             File.Delete(held.Name);
             System.IO.Directory.Delete(directory);
         }

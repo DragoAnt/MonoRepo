@@ -21,7 +21,7 @@ It is the same folder, `.da-monorepo`, in the local application data of the user
 | Linux | `~/.local/share/.da-monorepo`, or below `$XDG_DATA_HOME` when that is set |
 | macOS | `~/Library/Application Support/.da-monorepo` |
 
-The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place.
+The first `--global` creates it. The environment variable `DA_MonoRepoGlobalFile` names another place. The tool then leaves the other files of that folder alone, and holds an empty `<file>.lock` beside the list while it changes it.
 
 When all repositories are below one folder, a [list in that folder](./work-in-your-checkouts.md#one-list-above-the-repositories) is enough.
 

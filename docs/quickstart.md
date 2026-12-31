@@ -2,7 +2,7 @@
 
 Change a library and see it in the repository that uses its package, without publishing anything. It takes about five minutes.
 
-You need the .NET 10 SDK or later and two repositories next to each other. Here `Shop` uses the package `Acme.Core`, and `Core` is its source:
+You need the .NET 10 SDK or later, on Windows, Linux or macOS, and two repositories with SDK-style projects next to each other ([all requirements](https://github.com/DragoAnt/MonoRepo#requirements)). Here `Shop` uses the package `Acme.Core`, and `Core` is its source:
 
 ```text
 src/

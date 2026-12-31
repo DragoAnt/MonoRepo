@@ -140,8 +140,8 @@ internal static class MsBuild
 
     public static string SdkVersion(string directory) => Capture(directory, ["--version"]) is { Exit: 0 } said ? said.Output.Trim() : "none that global.json accepts";
 
-    /// <summary>What projects reference: a Package by its id, a Project by its path; Test says that the project itself has tests.</summary>
-    public static IReadOnlyList<(string Of, string Kind, string Name)> References(IReadOnlyList<string> projects, params (string Name, string? Value)[] environment)
+    /// <summary>What projects reference: a Package by its id, a Project by its path; Test says that the project itself has tests. <paramref name="switched"/>: as with source projects, not as with packages.</summary>
+    public static IReadOnlyList<(string Of, string Kind, string Name)> References(IReadOnlyList<string> projects, bool switched = false, params (string Name, string? Value)[] environment)
     {
         var scratch = Directory.CreateTempSubdirectory("da-monorepo-");
         try
@@ -149,7 +149,7 @@ internal static class MsBuild
             string list = Path.Combine(scratch.FullName, "projects"), result = Path.Combine(scratch.FullName, "references");
             File.WriteAllText(list, string.Join('\n', projects));
             var (exit, output, error) = Capture(Path.GetDirectoryName(projects[0])!,
-                ["msbuild", Path.Combine(Folder, "References.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={SourceScan.Escape(list)}", $"-p:ScanOut={SourceScan.Escape(result)}"], environment);
+                ["msbuild", Path.Combine(Folder, "References.proj"), "-nologo", "-v:q", "-m", $"-p:ScanList={SourceScan.Escape(list)}", $"-p:ScanOut={SourceScan.Escape(result)}", $"-p:ScanSwitched={(switched ? "true" : "false")}"], environment);
             if (exit != 0) throw new ToolException($"MSBuild failed with exit code {exit}:\n{(output + error).Trim()}");
             return File.ReadAllLines(result).Where(l => l.Length > 0).Select(l => l.Split('|')).Select(l => (Path.GetFullPath(l[0]), l[1], l[2])).ToList();
         }
