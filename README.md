@@ -27,6 +27,19 @@ An agent that fixes a library often cannot see whether the fix works where the p
 
 Other agents, and what to allow them: [Give it to an AI agent](https://dragoant.github.io/MonoRepo/how-tos/give-it-to-an-agent/).
 
+## Requirements
+
+| What | Needed |
+| --- | --- |
+| .NET SDK | 10 or later. A repository whose `global.json` asks for an older one is not tested |
+| System | Windows, Linux or macOS |
+| Projects | SDK-style, with `PackageReference`, also from central package management. Any target framework that the SDK builds, .NET Framework on Windows too |
+| Source | a checkout of each library on the same machine, side by side or anywhere else |
+| git | for `add --all` and for the names of repositories; a folder without git can be listed by its path |
+| IDE, only if you want one | Visual Studio 2022 17.14 or later, or Rider, and once `da-monorepo install` |
+
+It needs no administrator rights, no change in a repository and no account.
+
 ## Use it
 
 `Shop` uses the package `Acme.Lib`, and `Acme.Lib` uses the package `Acme.Core`. The three repositories are next to each other, and you want to change `Core` and see it in `Shop`:
@@ -111,7 +124,7 @@ You choose by the solution you open. `da-monorepo install` once per machine, the
 
 [Open an issue](https://github.com/DragoAnt/MonoRepo/issues), all three are welcome. If something is confusing, slow or just wrong, say it plainly: that is how it gets better. A small repository that shows the problem is worth more than a long description. Want to fix it yourself? Start with [CONTRIBUTING.md](https://github.com/DragoAnt/MonoRepo/blob/main/CONTRIBUTING.md).
 
-It needs the .NET 10 runtime or later and SDK-style projects.
+What it needs: [Requirements](#requirements).
 
 ## License
 
