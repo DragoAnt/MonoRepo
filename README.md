@@ -6,9 +6,7 @@
 
 Your fix is in a library, the app that needs it in another repository. `da-monorepo` builds the app with the library's source instead of its NuGet package, and edits no csproj. For development only, and through an MSBuild hook that Microsoft does not document.
 
-<!-- nuget:skip -->
-![Before: dotnet build takes Acme.Lib and Acme.Core as packages. After: da-monorepo dotnet build takes both from the source beside Shop, and no file of Shop has changed](./docs/images/idea.svg)
-<!-- /nuget:skip -->
+![Before: dotnet build takes Acme.Lib and Acme.Core as packages. After: da-monorepo dotnet build takes both from the source beside Shop, and no file of Shop has changed](https://raw.githubusercontent.com/DragoAnt/MonoRepo/main/docs/images/idea.svg)
 
 ## Give it to your AI agent
 
