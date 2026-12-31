@@ -51,6 +51,11 @@ Both build the same source for Shop. Run the other one to change the mode. For s
 
 **How git does not see it.** The folder `.da-monorepo` has a `.gitignore` with one line, `*`, which hides the folder and itself. Your repository's `.gitignore` stays as it is. `git clean -fd`, `git stash -u` and `git reset --hard` leave the local files alone. `git clean -fdx` deletes every ignored file, these too: add `-e .da-monorepo`, or keep the list above the repository (`add ... --at ..`), and run `slnx` again.
 
+Two limits:
+
+- A reference that exists only in one configuration, such as `Release`, is looked at in the default one. Add such a project by hand after `slnx`, or build with `da-monorepo dotnet build -c Release`.
+- For `--all` a repository is a folder with `.git`. Of a source folder without one, only the needed projects are added.
+
 Run the same `slnx` command again after the list, a reference or the solution changed. Delete the file when you no longer need it.
 
 **Going back and forth:** the IDE restores by itself when you open the other solution. Wait for that before you build. If you build before the restore ends, the build fails once with `DAMR002` or a missing namespace; build again.
@@ -75,4 +80,4 @@ The IDE builds the source projects, steps into them and shows their files when y
 
 ## Tried with
 
-Visual Studio 2022 (17.14) and the engine of Rider (JetBrains Inspect Code 2026.1), both on Windows. Something else in your IDE? [Tell us](https://github.com/DragoAnt/MonoRepo/issues).
+Visual Studio 2022 (17.14), Rider 2025.3 and the engine of Rider (JetBrains Inspect Code 2026.1), all on Windows. Something else in your IDE? [Tell us](https://github.com/DragoAnt/MonoRepo/issues).
