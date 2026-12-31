@@ -22,4 +22,39 @@ public sealed class PathTests(Feed feed)
         w.Tool(".", "skip", name, "--global");
         Assert.DoesNotContain("Acme.Core", w.Taken("."));
     }
+
+    [Fact]
+    public void A_folder_with_an_escape_in_its_name_does_not_switch_the_list_off()
+    {
+        using var w = new Workspace(feed);
+        w.WriteApp(folder: "my%20apps/app");
+        Directory.Move(w.At("core"), w.At("my%20apps/core"));
+        w.Tool("my%20apps", "add", "../lib", "--at", ".");
+        Assert.Equal("Acme.Lib", w.Taken("my%20apps"));
+    }
+
+    [Fact]
+    public void A_checkout_of_another_owner_is_a_message_with_the_way_out()
+    {
+        using var w = new Workspace(feed);
+        w.Git("core", "init", "-q");
+        w.Set("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1");
+        Assert.Contains("safe.directory", w.ToolFails(1, ".", "add", "core", "--at", "."));
+        Assert.Contains("safe.directory", w.ToolFails(1, "core", "add", "../lib"));
+        Assert.False(Directory.Exists(w.At("core/.da-monorepo")));
+    }
+
+    [Fact]
+    public void A_solution_for_several_checkouts_has_a_file_name_also_at_a_root()
+    {
+        Assert.Equal("shop.da-monorepo.slnx", IdeSolution.NameFor("/src/shop"));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal("all.da-monorepo.slnx", IdeSolution.NameFor("/"));
+            return;
+        }
+
+        Assert.Equal("repos.da-monorepo.slnx", IdeSolution.NameFor(@"\\nas\repos"));
+        Assert.Equal("P.da-monorepo.slnx", IdeSolution.NameFor(@"P:\"));
+    }
 }
