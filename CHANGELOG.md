@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.0
+## Unreleased
+
+- The package has its agent skill at `skills/dragoant-monorepo/` too, where tools look for it.
+
+## 0.2.0 - 2026-12-31
 
 **After the update run `da-monorepo install` again** if you use an IDE or plain `dotnet` commands: the installed switch is a copy.
 
@@ -9,7 +13,7 @@
 - Your own properties in the list, with the condition `'$(DA_MonoRepoEnabled)'=='true'`, count in the solution that `slnx` writes too.
 - No empty `lock` and `pack.lock` in `.da-monorepo` any more; the `lock` of 0.1.0 is deleted with the next change of the list, `pack.lock` with the next `pack`. Do not change one list, or run `pack` in one folder, with 0.1.0 and 0.2.0 at the same moment: they do not wait for each other.
 
-## 0.1.0
+## 0.1.0 - 2026-12-30
 
 First stable version. What it does:
 
