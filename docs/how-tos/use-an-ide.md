@@ -54,7 +54,7 @@ Both build the same source for Shop. Run the other one to change the mode. For s
 Two limits:
 
 - A reference that exists only in one configuration, such as `Release`, is looked at in the default one. Add such a project by hand after `slnx`, or build with `da-monorepo dotnet build -c Release`.
-- For `--all` a repository is a folder with `.git`. Of a source folder without one, only the needed projects are added.
+- For `--all` a repository is a folder with `.git`. Without one, the folder of each needed project counts as one.
 
 Run the same `slnx` command again after the list, a reference or the solution changed. Delete the file when you no longer need it.
 

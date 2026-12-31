@@ -6,6 +6,10 @@
 
 Cross-repository development for .NET, for AI agents and people. `da-monorepo` switches a NuGet `PackageReference` to a local `ProjectReference` while a build runs, so you change, debug and test a package from its source in the repository that uses it. No repository changes: no file to commit, no edited csproj, no new solution.
 
+<!-- nuget:skip -->
+![Three parts: the two commands, the build that says which packages it takes from source, and the error for a package made from such a build, with its fix](./docs/images/overview.png)
+<!-- /nuget:skip -->
+
 ## Give it to your AI agent
 
 An agent that fixes a library often cannot see whether the fix works where the package is used: that takes a publish. With this tool it builds and tests the consumer against the changed source in one command, in your checkouts or in worktrees of its own.

@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1100px;padding:28px;background:#0d1117;color:#e6edf3;font:16px/1.55 Consolas,"DejaVu Sans Mono",Menlo,monospace}
+.p{border:1px solid #30363d;border-radius:10px;background:#161b22;overflow:hidden}.p+.p{margin-top:18px}
+h2{font:600 14px/1 "Segoe UI",system-ui,sans-serif;color:#9da7b3;padding:12px 18px;border-bottom:1px solid #30363d}
+pre{padding:16px 18px;font:inherit;white-space:pre-wrap}.k{color:#7ee787}.s{color:#a5d6ff}.x{color:#ffa657;font-weight:700}.r{color:#ff7b72;font-weight:700}.g{color:#9da7b3}
+</style>
+<div class="p"><h2>Once, in the folder above your repositories; then build as always, with da-monorepo in front</h2><pre><span class="g">S:\&gt;</span>      da-monorepo add <span class="x">Core Lib</span> --at .
+<span class="g">S:\Shop&gt;</span>  <span class="x">da-monorepo</span> dotnet build</pre></div>
+<div class="p"><h2>The packages are your source now, and no file in git has changed</h2><pre><span class="k">MonoRepo:</span> Shop (net10.0) is built with source projects instead of packages:
+    <span class="s">Acme.Lib</span> -&gt; S:\Lib\Acme.Lib\Acme.Lib.csproj
+<span class="k">MonoRepo:</span> Acme.Lib (net10.0) is built with source projects instead of packages:
+    <span class="s">Acme.Core</span> -&gt; S:\Core\Acme.Core\Acme.Core.csproj</pre></div>
+<div class="p"><h2>A package made from such a build is refused, and the message says what to do</h2><pre><span class="r">error DAMR004:</span> Acme.Lib is not packed: its last build used source projects, and the package would depend on versions that exist only on this machine. <span class="k">Fix:</span> Build and pack without the switch: da-monorepo pack, or dotnet pack -p:DA_MonoRepoEnabled=false without --no-build.</pre></div>
