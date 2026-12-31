@@ -86,10 +86,14 @@ internal static class IdeSolution
         }
     }
 
+    /// <summary>The last part of the folder. The root of a drive, a share or a disk has its own name or none.</summary>
+    internal static string NameFor(string level) =>
+        (new DirectoryInfo(level).Name.Split('/', '\\', ':').LastOrDefault(p => p.Length > 0) ?? "all") + ".da-monorepo.slnx";
+
     /// <summary>One solution for several checkouts: each with its own solution folders, tests and files, below a folder of its name.</summary>
     public static async Task<(string Path, IReadOnlyList<string> Notes)> Merge(string level, IReadOnlyList<string> checkouts)
     {
-        var target = Path.Combine(level, LevelFile.LocalFolder, new DirectoryInfo(level).Name.TrimEnd(':', '\\') + ".da-monorepo.slnx");
+        var target = Path.Combine(level, LevelFile.LocalFolder, NameFor(level));
         var merged = new SolutionModel();
         var writer = new Writer(target, merged);
         var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

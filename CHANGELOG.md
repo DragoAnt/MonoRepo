@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A list works in a folder with an escape in its name, such as `my%20apps`. It was not read there, and nothing said so.
+- A checkout that belongs to another user, as a mounted folder in a container, is an error with git's own advice (`safe.directory`). It was taken for a folder without a repository.
+- `slnx` for several checkouts works at the root of a drive, a share or a disk.
 - The package has its agent skill at `skills/dragoant-monorepo/` too, where tools look for it.
 
 ## 0.2.0 - 2026-12-31

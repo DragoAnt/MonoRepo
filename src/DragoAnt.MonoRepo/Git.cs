@@ -105,7 +105,8 @@ internal static class Git
             var error = process.StandardError.ReadToEndAsync();
             var output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
-            _ = error.Result;
+            // A checkout that belongs to somebody else, as a mounted folder in a container: to go on would take it for no checkout at all.
+            if (process.ExitCode != 0 && error.Result.Contains("safe.directory")) throw new ToolException($"git does not read {directory}:\n{error.Result.Trim()}");
             return process.ExitCode == 0 && output.Length > 0 ? output : null;
         }
         catch (System.ComponentModel.Win32Exception) { return null; }

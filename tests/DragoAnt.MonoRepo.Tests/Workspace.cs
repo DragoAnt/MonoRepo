@@ -119,6 +119,8 @@ public sealed class Workspace : IDisposable
             ["DA_MonoRepoFile"] = null,
             ["AfterMicrosoftNETSdkTargets"] = null,
             ["DOTNET_CLI_UI_LANGUAGE"] = "en",
+            // The folder for temporary files can be in a repository of its own.
+            ["GIT_CEILING_DIRECTORIES"] = Path.GetDirectoryName(Root),
         };
         // Several builds at once: now and then one ends without a word there. See the troubleshooting page.
         if (OperatingSystem.IsMacOS()) _environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
@@ -178,7 +180,7 @@ public sealed class Workspace : IDisposable
         var info = new ProcessStartInfo(file, arguments) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8, UseShellExecute = false };
         foreach (var name in new[] { "MSBuildSDKsPath", "MSBUILD_EXE_PATH", "MSBuildExtensionsPath", "MSBuildLoadMicrosoftTargetsReadOnly",
             // A CI sets these for its own build; here MSBuild and NuGet would read them as this build's.
-            "NUGET_PACKAGES", "VERSION", "CONFIGURATION", "BUILD_PROPS", "SOLUTION" }) info.Environment.Remove(name);
+            "NUGET_PACKAGES", "VERSION", "CONFIGURATION", "PLATFORM", "BUILD_PROPS", "SOLUTION" }) info.Environment.Remove(name);
         foreach (var (name, value) in environment)
             if (value == null) info.Environment.Remove(name);
             else info.Environment[name] = value;

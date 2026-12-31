@@ -70,15 +70,19 @@ internal static class MsBuild
     public static (string Name, string? Value)[] Environment(string start) =>
     [
         ("DA_MonoRepoEnabled", "true"),
-        ("DA_MonoRepoFile", LevelFile.Nearest(start)),
-        ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath),
+        ("DA_MonoRepoFile", Escape(LevelFile.Nearest(start))),
+        ("DA_MonoRepoGlobalFile", Escape(LevelFile.GlobalPath)),
         .. Load(Engine),
     ];
+
+    /// <summary>For a path in an environment variable: MSBuild reads %20 in one as a space.</summary>
+    public static string? Escape(string? path) => path?.Replace("%", "%25");
 
     /// <summary>The variables that make every project of a build import a file at its end.</summary>
     public static (string Name, string? Value)[] Load(string engine)
     {
         var others = System.Environment.GetEnvironmentVariable("AfterMicrosoftNETSdkTargets");
+        engine = Escape(engine)!;
         return
         [
             ("CustomAfterMicrosoftCommonCrossTargetingTargets", System.Environment.GetEnvironmentVariable("CustomAfterMicrosoftCommonCrossTargetingTargets") is { Length: > 0 } own ? own : engine),
@@ -95,7 +99,7 @@ internal static class MsBuild
         // Probe.proj lies outside every folder in question, so DA_MonoRepoFile decides.
         var (exit, output, error) = Capture(directory,
             ["msbuild", Path.Combine(Folder, "Probe.proj"), "-nologo", "-getItem:DA_MonoRepoPackage", "-getProperty:DA_MonoRepoEnabled"],
-            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none", "none")), ("DA_MonoRepoGlobalFile", LevelFile.GlobalPath), (ListAll, all ? "true" : null));
+            ("DA_MonoRepoEnabled", null), ("DA_MonoRepoFile", Escape(LevelFile.Nearest(directory) ?? Path.Combine(Folder, "none", "none", "none"))), ("DA_MonoRepoGlobalFile", Escape(LevelFile.GlobalPath)), (ListAll, all ? "true" : null));
         using var json = Parse(exit, output, error);
         return new Pool(
             string.Equals(json.RootElement.GetProperty("Properties").GetProperty("DA_MonoRepoEnabled").GetString(), "true", StringComparison.OrdinalIgnoreCase),
